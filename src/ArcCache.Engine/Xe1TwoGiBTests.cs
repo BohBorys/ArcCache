@@ -71,10 +71,19 @@ class Xe1TwoGiBTests {
             Check(Run(patched,fill).SequenceEqual(expected),"2 GiB and all other bytes preserved, fill "+fill);
         }
         Check(GenericCachePatch.Discover(original,Xe1Patch.FileName,1024).CanBuild,"1 GiB available");
-        foreach(int mib in new[]{4096,8192,16384})
+        var fourPlan=GenericCachePatch.Discover(original,Xe1Patch.FileName,4096);
+        Check(fourPlan.CanBuild && !fourPlan.NeedsReloadWrapper,"9261 single-read plan");
+        var four=DriverTrial.Patch(original,4096,Xe1Patch.FileName);
+        Check(Engine.Hash(four)==Xe1Patch.FourGiB9261,"V3 stress-tested image");
+        var target=Run(original,0xcc);
+        BitConverter.GetBytes(0xffffffffUL).CopyTo(target,16);
+        Check(Run(four,0xcc).SequenceEqual(target),"4 GiB minus one byte, other fields unchanged");
+        Check(!GenericCachePatch.Discover(four,Xe1Patch.FileName,4096).CanBuild,"V3 double patch blocked");
+        foreach(int mib in new[]{8192,16384})
             Check(!GenericCachePatch.Discover(original,Xe1Patch.FileName,mib).CanBuild,"blocked "+mib);
         Check(!GenericCachePatch.Discover(patched,Xe1Patch.FileName,2048).CanBuild,"double patch blocked");
         restored[0x2000]^=1;
+        Check(!GenericCachePatch.Discover(restored,Xe1Patch.FileName,4096).CanBuild,"unknown 4 GiB image blocked");
         Check(!GenericCachePatch.Discover(restored,Xe1Patch.FileName,2048).CanBuild,"unknown hash blocked");
         string path=Path.Combine(Path.GetDirectoryName(args[0]),"2GiB-v2",Xe1Patch.FileName);
         Directory.CreateDirectory(Path.GetDirectoryName(path));

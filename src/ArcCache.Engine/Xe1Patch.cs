@@ -4,31 +4,35 @@ namespace ArcCap {
 public static class Xe1Patch {
  internal const string Original9261="DBCFB6FEDFAC7084D83A5D00F3CA4C2CA34AC861C2D4DE4D3FA216AAEAD499C7";
  internal const string TwoGiB9261="59A111738AD3E87E798C650BB3B4AC525112447C9CFAEADD9AD08F9F25BAD155";
+ internal const string FourGiB9261="89DB3D0E024421C9A044916FDF487FBC51B3781E7DDE6C3E348993794E46F3C0";
  internal static bool IsCurrentTwoGiB(string original,string patched){
   return original==Original9261 && patched==TwoGiB9261;
  }
  // The three inlined constructors use different frame offsets for the same fields.
- static void PatchInline(byte[] copy,int start,string budget,string limit){
+ static void PatchInline(byte[] copy,int start,string budget,string limit,string load,string lea){
   var expected=Engine.Hex("48B80000000001000000488945"+budget+"48C745"+limit+"00000020");
   Require(copy.Skip(start).Take(expected.Length).SequenceEqual(expected),"Unexpected Xe1 inline constructor.");
-  // Zero-extend 2 GiB, store it, then double via LEA to preserve flags and final RAX.
-  Engine.Hex("B800000080488945"+limit+"488D0400488945"+budget+"9090909090").CopyTo(copy,start);
+  // Store the zero-extended limit and restore the budget without changing flags.
+  Engine.Hex(load+"488945"+limit+lea+"488945"+budget+"9090909090").CopyTo(copy,start);
  }
- internal static bool SupportsTwoGiB(CachePatchPlan plan){
-  return plan.IsXe1Layout && plan.MiB==2048 && plan.OriginalHash==Original9261
+ internal static bool SupportsLargeCap(CachePatchPlan plan){
+  return plan.IsXe1Layout && (plan.MiB==2048 || plan.MiB==4096) && plan.OriginalHash==Original9261
       && plan.CapMatch==0x13AE920 && plan.CapRva==0x13AF520 && plan.CapMatchCount==1;
  }
- internal static byte[] BuildTwoGiB(byte[] image,CachePatchPlan plan){
-  Require(SupportsTwoGiB(plan) && Engine.Hash(image)==Original9261,"Unexpected Xe1 image or layout.");
+ internal static byte[] BuildLargeCap(byte[] image,CachePatchPlan plan){
+  Require(SupportsLargeCap(plan) && Engine.Hash(image)==Original9261,"Unexpected Xe1 image or layout.");
   var copy=(byte[])image.Clone();
-  // mov eax,80000000h zero-extends into RAX. Intervening instructions preserve RAX.
-  Engine.Hex("B800000080909090").CopyTo(copy,plan.CapMatch+12);
-  // mov [rcx+10h],rax; lea rax,[rax+rax]. Original store at +43 writes 4 GiB.
-  Engine.Hex("48894110488D04009090").CopyTo(copy,plan.CapMatch+33);
-  PatchInline(copy,0x16C60D,"08","10");
-  PatchInline(copy,0x27B599,"D8","E0");
-  PatchInline(copy,0x4FCB12,"B8","C0");
-  Require(Engine.Hash(copy)==TwoGiB9261,"Xe1 9261 output hash mismatch.");
+  // V3 uses UINT32_MAX (4 GiB minus one byte) for a single DWORD read.
+  // EAX zero-extends into RAX. LEA restores 4 GiB for the adjacent budget.
+  bool four=plan.MiB==4096;
+  string load=four?"B8FFFFFFFF":"B800000080";
+  string lea=four?"488D4001":"488D0400";
+  Engine.Hex(load+"909090").CopyTo(copy,plan.CapMatch+12);
+  Engine.Hex("48894110"+lea+"9090").CopyTo(copy,plan.CapMatch+33);
+  PatchInline(copy,0x16C60D,"08","10",load,lea);
+  PatchInline(copy,0x27B599,"D8","E0",load,lea);
+  PatchInline(copy,0x4FCB12,"B8","C0",load,lea);
+  Require(Engine.Hash(copy)==(four?FourGiB9261:TwoGiB9261),"Xe1 9261 output hash mismatch.");
   return copy;
  }
  public const string FileName="igd12um64xeh.dll";
