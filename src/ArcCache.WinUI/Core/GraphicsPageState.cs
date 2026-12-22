@@ -69,7 +69,7 @@ public sealed record GraphicsPageState(
     {
         GraphicsPrimaryAction.CheckAgain when CurrentStep == GraphicsStep.Windows => UiLanguage.Get("CheckWindowsSettingAgain"),
         GraphicsPrimaryAction.CheckAgain => UiLanguage.Get("TryAgain"),
-        GraphicsPrimaryAction.EnableWindowsSetting => UiLanguage.Get("TurnOnGamespecificSettings"),
+        GraphicsPrimaryAction.EnableWindowsSetting => UiLanguage.Get("TurnOnGameSpecificSettingsAction"),
         GraphicsPrimaryAction.RestartAndCheck => UiLanguage.Get("IRestartedWindowsCheckAgain"),
         GraphicsPrimaryAction.TestDriverCopy when CheckState == GraphicsCheckState.Passed && RetryTest => UiLanguage.Get("TestAgain"),
         GraphicsPrimaryAction.TestDriverCopy => UiLanguage.Get("TestDriverCopy"),
@@ -93,7 +93,7 @@ public sealed record GraphicsPageState(
         bool step3Complete = step2Complete && (exactDriver || testPassed);
         bool showAmber = input.Driver == GraphicsDriverState.UncheckedTestable;
 
-        string chip = string.IsNullOrWhiteSpace(input.DriverVersion) ? input.ChipName : $"{input.ChipName} · Driver {input.DriverVersion}";
+        string chip = string.IsNullOrWhiteSpace(input.DriverVersion) ? input.ChipName : UiLanguage.Format("Driver3",input.ChipName,input.DriverVersion);
         string step1 = input.Check switch
         {
             GraphicsCheckState.Running or GraphicsCheckState.NotRun => UiLanguage.Get("CheckingGraphicsChip"),

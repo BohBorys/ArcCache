@@ -27,7 +27,7 @@
 ## In short
 
 - **What it does:** a game you pick gets its own copy of Intel's graphics files with a larger shader cache limit (1, 2, 4, 8 or 16 GB). Everything else on your PC keeps the normal driver.
-- **Who it's for:** Intel Arc (Xe2, Xe3 and, with 1 GB, Xe1) owners whose games re-compile shaders and stutter because the 512 MB cache is full.
+- **Who it's for:** Intel Arc (Xe2, Xe3 and, on tested driver files, Xe1) owners whose games re-compile shaders and stutter because the 512 MB cache is full.
 - **Who it's not for:** games where an anti-cheat runs while you play, even in single-player. Read [Anti-cheat and online games](#anti-cheat-and-online-games) before you set anything up.
 - **How to undo:** **Use default settings** for one game, **Settings → Reset Arc Cache completely** for everything.
 
@@ -167,6 +167,14 @@ What Arc Cache does about it:
 
 </details>
 
+## Not released yet
+
+These are in the source but not in the 2026.10.28.1 download:
+
+- **Xe1 (Arc A-series), driver 32.0.101.9261:** experimental 2, 3 and 4 GB driver copies. SCSKiller can't prepare shaders with the 3 GB copy.
+- **Shader cache card** on a set-up game: fill level, growth, a 90% warning, and **Back up cache** / **Restore latest backup**.
+- **Interface language:** English or Ukrainian, chosen in Settings, applied after a restart. Messages that come from the safety engine and from game library scanning stay in English.
+
 ## Download and install
 
 Get the latest release on the [**Releases page**](https://github.com/nyannoying1337/ArcCache/releases/latest):
@@ -206,7 +214,7 @@ Cache use: GOOD - reading the prepared cache (only +2.26 MiB new)
 | --- | --- | --- | --- |
 | **Xe2**: Arc B580/B570 (Lunar Lake Arc 140V/130V: untested) | `igd12um64xe2.dll` | 1, 2, 4, 8, 16 GB | **Tested on Arc B580, driver 32.0.101.9150**: all size tests pass; Palworld and Ready or Not run at 16 GB |
 | **Xe3**: Panther Lake (Arc B370/B390) | `igd12um64xe3.dll` | 1, 2, 4, 8, 16 GB | The code is recognised on driver 9150, but there's no hardware result yet. The test on your PC decides. |
-| **Xe1**: Arc A-series | `igd12um64xeh.dll` | 1 GB only | Larger sizes would break this driver's cache setup, so they are locked. No hardware result yet. |
+| **Xe1**: Arc A-series | `igd12um64xeh.dll` | 1 GB; 2, 3 and 4 GB only with driver 32.0.101.9261 | Larger sizes are experimental and limited to that exact file. See [Xe1 support](src/ArcCache.WinUI/docs/XE1-SUPPORT.md). |
 | Others: Xe-LPG, Iris Xe, older | – | – | Not supported |
 
 Arc Cache doesn't go by GPU name. It looks at the installed driver file and only offers what that file's tests pass. After a driver update, run **Check support** again. More details: [docs/INTEL-GRAPHICS-COVERAGE.md](docs/INTEL-GRAPHICS-COVERAGE.md).

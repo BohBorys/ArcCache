@@ -32,7 +32,7 @@ public sealed class ScsKillerBridge(string settingsPath) {
     }
     public void SelectCli(string path) {
         path=Path.GetFullPath(path);
-        if(!File.Exists(path)||!Path.GetFileName(path).Equals("scskiller.exe",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Select the SCSKiller CLI scskiller.exe, not the desktop app or a proxy DLL.");
+        if(!File.Exists(path)||!Path.GetFileName(path).Equals("scskiller.exe",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException(UiLanguage.Get("SelectTheSCSKillerCLIScskillerExeNotThe"));
         RequireConsole(path);
         Directory.CreateDirectory(Path.GetDirectoryName(settingsPath)!);
         File.WriteAllText(settingsPath,JsonSerializer.Serialize(new BridgeSettings(path,Options.Threads,Options.Background,Options.Community)));CliPath=path;
@@ -101,25 +101,25 @@ public sealed class ScsKillerBridge(string settingsPath) {
     }
     /// <summary>Which SCSKiller this is: the CLI's arc-cache-info line (Arc Cache's build) or, for any other build, its file version.</summary>
     public async Task<ScsKillerInfo> InspectAsync(CancellationToken cancel) {
-        if(CliPath==null||!File.Exists(CliPath))return new ScsKillerInfo(CliPath??"","","",false,"Choose scskiller.exe in Settings.");
+        if(CliPath==null||!File.Exists(CliPath))return new ScsKillerInfo(CliPath??"","","",false,UiLanguage.Get("ChooseScskillerExeInSettings"));
         string fileVersion=FileVersionInfo.GetVersionInfo(CliPath).ProductVersion??"";
         string origin=Origin(CliPath);
         var info=Child(CliPath);
         info.ArgumentList.Add("arc-cache-info");foreach(string key in HandoffEnvironmentKeys)info.Environment.Remove(key);
         string output="";int code=-1;
         try{
-            using var process=Process.Start(info)??throw new IOException("SCSKiller could not start.");process.StandardInput.Close();
+            using var process=Process.Start(info)??throw new IOException(UiLanguage.Get("SCSKillerCouldNotStart"));process.StandardInput.Close();
             using var timeout=CancellationTokenSource.CreateLinkedTokenSource(cancel);timeout.CancelAfter(TimeSpan.FromSeconds(20));
             var read=process.StandardOutput.ReadToEndAsync(timeout.Token);var err=process.StandardError.ReadToEndAsync(timeout.Token);
             try{await process.WaitForExitAsync(timeout.Token);output=await read+"\n"+await err;code=process.ExitCode;}
             catch(OperationCanceledException){try{process.Kill(entireProcessTree:true);}catch(InvalidOperationException){}cancel.ThrowIfCancellationRequested();}
-        }catch(Exception e) when (e is IOException or System.ComponentModel.Win32Exception or InvalidOperationException){return new ScsKillerInfo(CliPath,fileVersion,origin,false,"SCSKiller could not be asked what it supports: "+e.Message);}
+        }catch(Exception e) when (e is IOException or System.ComponentModel.Win32Exception or InvalidOperationException){return new ScsKillerInfo(CliPath,fileVersion,origin,false,UiLanguage.Get("SCSKillerCouldNotBeAskedWhatItSupports")+e.Message);}
         var described=Describe(CliPath,fileVersion,origin,code,output);TakesCommunity=output.Contains("\"arcCacheHandoff\"",StringComparison.Ordinal);
         if(!OwnBuild||described.NeedsSignIn)return described;
         // the user's own SCSKiller: Arc Cache's prepares the shaders, so its driver handoff is what counts
         var own=new ScsKillerBridge(settingsPath){CliPath=BundledCli};
         var bundled=await own.InspectAsync(cancel);
-        return described with{PrivateDriverSupport=bundled.PrivateDriverSupport,Note="Your own SCSKiller records, with its settings such as the traversal stutter fix. Arc Cache's SCSKiller prepares the shaders, so driver copies work."};
+        return described with{PrivateDriverSupport=bundled.PrivateDriverSupport,Note=UiLanguage.Get("YourOwnSCSKillerRecordsWithItsSettings")};
     }
     public static ScsKillerInfo Describe(string cli,string fileVersion,string origin,int exitCode,string output) {
         foreach(string line in output.Split('\n').Select(l=>l.Trim()).Where(l=>l.StartsWith('{')).Reverse()){
@@ -128,25 +128,25 @@ public sealed class ScsKillerBridge(string settingsPath) {
                 if(!root.TryGetProperty("arcCacheHandoff",out var handoff)||handoff.GetInt32()<1)continue;
                 string version=ShortVersion(root.TryGetProperty("version",out var v)?v.GetString()??fileVersion:fileVersion);
                 bool warm=root.TryGetProperty("warmDriverLocal",out var w)&&w.ValueKind==JsonValueKind.True;
-                return new ScsKillerInfo(cli,version,origin,warm,warm?"Can compile with a game's larger driver copy.":"Its compile program (scskiller_warm.exe) is older than its CLI and can't use a game's driver copy. Rebuild or reinstall this SCSKiller.");
+                return new ScsKillerInfo(cli,version,origin,warm,warm?UiLanguage.Get("CanCompileWithAGamesLargerDriverCopy"):UiLanguage.Get("ItsCompileProgramScskillerWarmExeIsOlder"));
             }catch(Exception e) when (e is JsonException or InvalidOperationException or FormatException){}
         }
         // an alpha build's CLI refuses every command until the SCSKiller app has a Patreon backer sign-in (its AlphaGate)
-        if(output.Contains("needs a Patreon backer sign-in",StringComparison.Ordinal))return new ScsKillerInfo(cli,ShortVersion(fileVersion),origin,false,"This SCSKiller alpha needs your Patreon sign-in. Open the SCSKiller app once and sign in, then choose Check again.",NeedsSignIn:true);
-        if(fileVersion.Contains("-alpha",StringComparison.OrdinalIgnoreCase))return new ScsKillerInfo(cli,ShortVersion(fileVersion),origin,false,"Your supplied alpha stays on this PC. Its recorder can use a local adapter for driver copies. Shader preparation uses Arc Cache's public SCSKiller build.");
-        return new ScsKillerInfo(cli,ShortVersion(fileVersion),origin,false,exitCode==0?"This SCSKiller doesn't report Arc Cache support.":"This SCSKiller doesn't know Arc Cache's driver handoff (for example an official portable or beta build). It can prepare shaders for games on Default only.");
+        if(output.Contains("needs a Patreon backer sign-in",StringComparison.Ordinal))return new ScsKillerInfo(cli,ShortVersion(fileVersion),origin,false,UiLanguage.Get("ThisSCSKillerAlphaNeedsYourPatreonSignIn"),NeedsSignIn:true);
+        if(fileVersion.Contains("-alpha",StringComparison.OrdinalIgnoreCase))return new ScsKillerInfo(cli,ShortVersion(fileVersion),origin,false,UiLanguage.Get("YourSuppliedAlphaStaysOnThisPCIts"));
+        return new ScsKillerInfo(cli,ShortVersion(fileVersion),origin,false,exitCode==0?UiLanguage.Get("ThisSCSKillerDoesntReportArcCacheSupport"):UiLanguage.Get("ThisSCSKillerDoesntKnowArcCachesDriver"));
     }
     static string ShortVersion(string version) {
-        if(string.IsNullOrWhiteSpace(version))return "unknown version";
+        if(string.IsNullOrWhiteSpace(version))return UiLanguage.Get("UnknownVersion");
         int plus=version.IndexOf('+');string core=plus<0?version:version[..plus],commit=plus<0?"":version[(plus+1)..];
         if(commit.Length>7)commit=commit[..7];
-        return core.StartsWith("0.0.0",StringComparison.Ordinal)?(commit.Length>0?"development build "+commit:"development build"):commit.Length>0?core+" ("+commit+")":core;
+        return core.StartsWith("0.0.0",StringComparison.Ordinal)?(commit.Length>0?UiLanguage.Get("DevelopmentBuild")+commit:UiLanguage.Get("DevelopmentBuild2")):commit.Length>0?core+" ("+commit+")":core;
     }
     public static string Origin(string cli) {
         string full=Path.GetFullPath(cli);
-        if(full.StartsWith(Path.GetFullPath(AppContext.BaseDirectory),StringComparison.OrdinalIgnoreCase)||full.Contains(@"\ArcCache\out\SCSKiller\",StringComparison.OrdinalIgnoreCase))return "Arc Cache's SCSKiller";
-        if(full.Contains("portable",StringComparison.OrdinalIgnoreCase))return "Portable SCSKiller";
-        return "Installed SCSKiller";
+        if(full.StartsWith(Path.GetFullPath(AppContext.BaseDirectory),StringComparison.OrdinalIgnoreCase)||full.Contains(@"\ArcCache\out\SCSKiller\",StringComparison.OrdinalIgnoreCase))return UiLanguage.Get("ArcCachesSCSKiller");
+        if(full.Contains("portable",StringComparison.OrdinalIgnoreCase))return UiLanguage.Get("PortableSCSKiller");
+        return UiLanguage.Get("InstalledSCSKiller");
     }
     /// <summary>SCSKiller's recorder: "record install|uninstall steam:N". SCSKiller checks the game (anti-cheat, another
     /// DirectX mod, a running game) and adds or removes exactly its own files.</summary>
@@ -190,9 +190,9 @@ public sealed class ScsKillerBridge(string settingsPath) {
     /// <summary>Run the selected CLI unchanged, with a locally adapted copy of that user's recorder. No supplied binary
     /// or host is part of a release. Signing, settings and ownership remain managed by the selected CLI.</summary>
     public static string PrepareRecorderHost(string cli,string recorder,string hosts,string? loader=null) {
-        if(!IsRecorder(recorder))throw new InvalidDataException("The selected file is not a recognised SCSKiller recorder.");
+        if(!IsRecorder(recorder))throw new InvalidDataException(UiLanguage.Get("TheSelectedFileIsNotARecognisedSCSKiller"));
         bool adapt=!IsDotLocalAware(recorder);
-        if(adapt&&(loader==null||!File.Exists(loader)))throw new InvalidDataException("The supplied recorder needs Arc Cache's local loader adapter.");
+        if(adapt&&(loader==null||!File.Exists(loader)))throw new InvalidDataException(UiLanguage.Get("TheSuppliedRecorderNeedsArcCachesLocal"));
         string source=Path.GetDirectoryName(Path.GetFullPath(cli))!,root=Path.GetFullPath(hosts);
         if(root.Equals(source,StringComparison.OrdinalIgnoreCase)||root.StartsWith(source+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Recorder hosts must be outside the selected CLI's folder.");
         var files=Directory.GetFiles(source,"*",SearchOption.AllDirectories).OrderBy(p=>p,StringComparer.Ordinal).ToArray();
@@ -223,29 +223,29 @@ public sealed class ScsKillerBridge(string settingsPath) {
     public async Task<int> RecorderAsync(uint appId,bool install,Action<string> progress,CancellationToken cancel,string? executable=null) {
         string? folder=executable==null?null:Path.GetDirectoryName(Path.GetFullPath(executable));
         bool compatible=install&&folder!=null&&(Directory.Exists(executable+".local")||File.Exists(executable+".local"))&&!IsDotLocalAware(RecorderSource());
-        string cli=CliPath??throw new InvalidOperationException("Choose SCSKiller first.");
+        string cli=CliPath??throw new InvalidOperationException(UiLanguage.Get("ChooseSCSKillerFirst"));
         if(compatible){
-            string recorder=RecorderSource()??throw new InvalidOperationException("The selected SCSKiller's recorder was not found.");
-            string loader=RecorderLoaderSource??throw new InvalidOperationException("Reinstall Arc Cache to get its local recorder adapter, or turn recording off.");
-            progress("Adapting your supplied recorder locally; its source file, settings and permission checks stay intact.");
+            string recorder=RecorderSource()??throw new InvalidOperationException(UiLanguage.Get("TheSelectedSCSKillersRecorderWasNotFound"));
+            string loader=RecorderLoaderSource??throw new InvalidOperationException(UiLanguage.Get("ReinstallArcCacheToGetItsLocalRecorder2"));
+            progress(UiLanguage.Get("AdaptingYourSuppliedRecorderLocallyIts"));
             cli=await Task.Run(()=>PrepareRecorderHost(cli,recorder,Path.Combine(Path.GetDirectoryName(Path.GetFullPath(settingsPath))!,"recorder-hosts"),loader),cancel);
         }
         if(install&&folder!=null&&ChainedToSystem(executable)){
             int out_=await RunProcess(()=>RecorderCommand(CliPath!,appId,false),progress,cancel);
             if(out_!=0)return out_;
             RemoveSystemCopies(folder);
-            if(File.Exists(Path.Combine(folder,"d3d12.dll"))||File.Exists(Path.Combine(folder,ChainName)))throw new InvalidOperationException("The old Windows recorder chain could not be removed safely. Turn recording off first.");
+            if(File.Exists(Path.Combine(folder,"d3d12.dll"))||File.Exists(Path.Combine(folder,ChainName)))throw new InvalidOperationException(UiLanguage.Get("TheOldWindowsRecorderChainCouldNotBe"));
         }
         if(compatible)PlaceRecorderAdapterFiles(executable!,RecorderLoaderSource!);
         int code=await RunProcess(()=>RecorderCommand(cli,appId,install),progress,cancel);
         if(!install&&folder!=null&&code==0){RemoveSystemCopies(folder);RemoveRecorderAdapterFiles(folder);}
-        if(compatible&&code==0&&!InstalledRecorderDotLocalAware(executable))throw new InvalidOperationException("SCSKiller did not install the compatible recorder. Turn recording off before launching with a driver copy.");
+        if(compatible&&code==0&&!InstalledRecorderDotLocalAware(executable))throw new InvalidOperationException(UiLanguage.Get("SCSKillerDidNotInstallTheCompatible"));
         return code;
     }
     string AdapterReceipt=>Path.Combine(Path.GetDirectoryName(Path.GetFullPath(settingsPath))!,"recorder-adapter-files.json");
     Dictionary<string,string> AdapterFiles()=>File.Exists(AdapterReceipt)?JsonSerializer.Deserialize<Dictionary<string,string>>(File.ReadAllText(AdapterReceipt))??new(StringComparer.OrdinalIgnoreCase):new(StringComparer.OrdinalIgnoreCase);
     void PlaceRecorderAdapterFiles(string executable,string loader) {
-        foreach(var process in System.Diagnostics.Process.GetProcessesByName(Path.GetFileNameWithoutExtension(executable)))using(process){if(!process.HasExited)throw new InvalidOperationException("Close the game before changing its recorder.");}
+        foreach(var process in System.Diagnostics.Process.GetProcessesByName(Path.GetFileNameWithoutExtension(executable)))using(process){if(!process.HasExited)throw new InvalidOperationException(UiLanguage.Get("CloseTheGameBeforeChangingItsRecorder"));}
         string folder=Path.GetDirectoryName(Path.GetFullPath(executable))!;
         string system=Environment.GetFolderPath(Environment.SpecialFolder.System),sub=Path.Combine(folder,LocalRecorderAdapter.SystemFolder);
         if(Directory.Exists(sub)&&(File.GetAttributes(sub)&FileAttributes.ReparsePoint)!=0)throw new InvalidDataException("The recorder adapter folder is a link; it is left unchanged.");
@@ -309,12 +309,12 @@ public sealed class ScsKillerBridge(string settingsPath) {
         bool bundled=CliPath!=null&&BundledCli is string included&&Path.GetFullPath(CliPath).Equals(Path.GetFullPath(included),StringComparison.OrdinalIgnoreCase);
         if(!OwnBuild&&!bundled)return await RunProcess(()=>Command(CliPath!,action,appId,privateDriver,Options,TakesCommunity),progress,cancel);
         var probe=MirrorCommand("status",appId);probe.ArgumentList.Clear();probe.ArgumentList.Add("arc-cache-info");
-        using(var process=Process.Start(probe)??throw new IOException("The public SCSKiller could not start.")){
+        using(var process=Process.Start(probe)??throw new IOException(UiLanguage.Get("ThePublicSCSKillerCouldNotStart"))){
             using var deadline=CancellationTokenSource.CreateLinkedTokenSource(cancel);deadline.CancelAfter(TimeSpan.FromSeconds(15));
             try{
                 var stdout=process.StandardOutput.ReadToEndAsync(deadline.Token);var stderr=process.StandardError.ReadToEndAsync(deadline.Token);
                 await process.WaitForExitAsync(deadline.Token);string output=await stdout;await stderr;
-                if(process.ExitCode!=0||!MirrorIsolationConfirmed(output.Trim(),MirrorDir,appId))throw new InvalidOperationException("The bundled SCSKiller has not confirmed isolated data and recorder protection. Reinstall Arc Cache before preparing shaders with your supplied version.");
+                if(process.ExitCode!=0||!MirrorIsolationConfirmed(output.Trim(),MirrorDir,appId))throw new InvalidOperationException(UiLanguage.Get("TheBundledSCSKillerHasNotConfirmed"));
             }finally{if(!process.HasExited)process.Kill(true);}
         }
         Mirror(UserDataDir,MirrorDir);
@@ -344,9 +344,9 @@ public sealed class ScsKillerBridge(string settingsPath) {
         }catch(JsonException){}
     }
     async Task<int> RunProcess(Func<ProcessStartInfo> command,Action<string> progress,CancellationToken cancel) {
-        if(CliPath==null||!File.Exists(CliPath))throw new FileNotFoundException("Choose the installed SCSKiller CLI in Settings first.");
+        if(CliPath==null||!File.Exists(CliPath))throw new FileNotFoundException(UiLanguage.Get("ChooseTheInstalledSCSKillerCLIInSettings"));
         RequireConsole(CliPath);
-        using var process=Process.Start(command())??throw new IOException("SCSKiller could not start.");
+        using var process=Process.Start(command())??throw new IOException(UiLanguage.Get("SCSKillerCouldNotStart"));
         process.StandardInput.Close(); // No implicit affirmative answers to backend prompts.
         using var registration=cancel.Register(()=>{try{if(!process.HasExited)process.Kill(entireProcessTree:true);}catch(InvalidOperationException){}catch(System.ComponentModel.Win32Exception){}});
         async Task Read(StreamReader reader,string prefix) {
@@ -373,7 +373,7 @@ public sealed class ScsKillerBridge(string settingsPath) {
         input.BaseStream.Position=header;if(input.ReadUInt32()!=0x4550)throw new InvalidDataException("Invalid PE executable.");
         input.BaseStream.Position=header+24;ushort magic=input.ReadUInt16();
         input.BaseStream.Position=header+24+68;
-        if((magic!=0x10B&&magic!=0x20B)||input.ReadUInt16()!=3)throw new InvalidDataException("This is the desktop app. Select SCSKiller's console CLI build instead.");
+        if((magic!=0x10B&&magic!=0x20B)||input.ReadUInt16()!=3)throw new InvalidDataException(UiLanguage.Get("ThisIsTheDesktopAppSelectSCSKillers"));
     }
     sealed record BridgeSettings(string? CliPath,int Threads=0,bool Background=false,bool Community=true);
 }

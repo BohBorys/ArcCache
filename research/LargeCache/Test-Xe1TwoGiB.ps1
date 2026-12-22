@@ -9,7 +9,7 @@ if ((Get-FileHash -LiteralPath $fixture).Hash -ne 'DBCFB6FEDFAC7084D83A5D00F3CA4
 $test = Join-Path $folder 'Test9261.exe'
 Push-Location (Join-Path $PSScriptRoot '../../src/ArcCache.Engine')
 try {
-    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:exe /platform:x64 "/out:$test" /reference:System.Web.Extensions.dll Engine.cs GenericCachePatch.cs LargeCachePatch.cs DriverCatalog.cs DriverTrial.cs Xe1Patch.cs GameIdentity.cs WindowsPlatform.cs Isolation.cs IsolationControl.cs MatchedSet.cs ArcCacheMaintenance.cs Safety\GameSafety.cs Xe1TwoGiBTests.cs
+    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:exe /platform:x64 "/out:$test" /reference:System.Web.Extensions.dll Engine.cs GenericCachePatch.cs LargeCachePatch.cs DriverCatalog.cs DriverTrial.cs Xe1Patch.cs Xe1Hashes.cs GameIdentity.cs WindowsPlatform.cs Isolation.cs IsolationControl.cs MatchedSet.cs ArcCacheMaintenance.cs Safety\GameSafety.cs Xe1TwoGiBTests.cs
     if ($LASTEXITCODE) { throw 'Compilation failed' }
     & $test $fixture
     if ($LASTEXITCODE) { throw 'Xe1 test failed' }

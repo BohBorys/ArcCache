@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net10.0-windows</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><UseWindowsForms>true</UseWindowsForms></PropertyGroup>
-  <ItemGroup><Compile Include="..\..\ArcCache.Engine\GameIdentity.cs" Link="GameIdentity.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="..\..\ArcCache.Engine\GameIdentity.cs" Link="GameIdentity.cs" /><Compile Include="..\..\ArcCache.Engine\Xe1Hashes.cs" Link="Xe1Hashes.cs" /></ItemGroup>
   <ItemGroup><Content Include="..\App\Languages\*.json" Link="Languages\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" /></ItemGroup>
 </Project>

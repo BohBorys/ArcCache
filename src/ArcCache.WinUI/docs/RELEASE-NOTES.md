@@ -1,3 +1,9 @@
+# Unreleased
+
+- Experimental 2, 3 and 4 GiB copies for the exact Xe1 driver 32.0.101.9261. Each needs its own passing test. SCSKiller preparation doesn't support the 3 GiB copy.
+- Shader cache card: fill level, growth and a warning at 90%, plus verified cache backups and restore. A backup can only be restored under the driver that made it.
+- English and Ukrainian interface. Engine and library-scan messages are not translated yet.
+
 # Unified library preview
 
 The Windows x64 download runs as `ArcCache.exe`. It contains the reviewed graphics-test and large-cache features previously shipped in two editions. Source and development instructions are in the repository root. Extract the full ZIP; no Python, terminal commands or SDK are required to run it.

@@ -2,6 +2,18 @@
 
 Intel describes the Arc A-series / Alchemist architecture as [Xe-HPG](https://www.intel.com/content/www/us/en/developer/articles/technical/introduction-to-the-xe-hpg-architecture.html). Arc Cache labels this generation **Xe1**. The patch in this build targets `igd12um64xeh.dll`; this file association is based on local driver analysis, not a universal mapping for every Intel GPU.
 
+## Driver 32.0.101.9261: larger copies (unreleased)
+
+For this exact file (original SHA-256 `DBCFB6FEDFAC7084D83A5D00F3CA4C2CA34AC861C2D4DE4D3FA216AAEAD499C7`) the source can also make 2, 3 and 4 GiB copies. The rest of this page describes the earlier images, where only 1 GiB is allowed.
+
+| Size | Output SHA-256 |
+| --- | --- |
+| 2 GiB | `59A111738AD3E87E798C650BB3B4AC525112447C9CFAEADD9AD08F9F25BAD155` |
+| 3 GiB | `372AB85688FBEA462A4EC9C2CAB82B3DB846E3F9180DF2608AEF71540EE293DE` |
+| 4 GiB | `89DB3D0E024421C9A044916FDF487FBC51B3781E7DDE6C3E348993794E46F3C0` |
+
+Each size needs its own passing test before it can be chosen. Game stability and performance are not established.
+
 ## Available now
 
 The app can inspect the exact Xe1 images below, make an unchanged control and a 1 GiB test copy, run the graphics check with the requested module name, and offer the 1 GiB game-trial guide after both checks pass. Arc A-series adapter names preselect the Xe1 file; that suggestion does not grant patch approval. File hashes and runtime checks still decide eligibility. No positive Arc A-series hardware or game result is available.

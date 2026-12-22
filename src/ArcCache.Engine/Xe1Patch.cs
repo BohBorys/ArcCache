@@ -2,10 +2,10 @@ using System;using System.IO;using System.Linq;
 namespace ArcCap {
 // Xe1/Xe-HPG has a different constructor layout. Never infer support from a similar constant.
 public static class Xe1Patch {
- internal const string Original9261="DBCFB6FEDFAC7084D83A5D00F3CA4C2CA34AC861C2D4DE4D3FA216AAEAD499C7";
- internal const string TwoGiB9261="59A111738AD3E87E798C650BB3B4AC525112447C9CFAEADD9AD08F9F25BAD155";
- internal const string ThreeGiB9261="372AB85688FBEA462A4EC9C2CAB82B3DB846E3F9180DF2608AEF71540EE293DE";
- internal const string FourGiB9261="89DB3D0E024421C9A044916FDF487FBC51B3781E7DDE6C3E348993794E46F3C0";
+ internal const string Original9261=Xe1Hashes.Original9261;
+ internal const string TwoGiB9261=Xe1Hashes.TwoGiB9261;
+ internal const string ThreeGiB9261=Xe1Hashes.ThreeGiB9261;
+ internal const string FourGiB9261=Xe1Hashes.FourGiB9261;
  internal static bool IsCurrentTwoGiB(string original,string patched){
   return original==Original9261 && patched==TwoGiB9261;
  }

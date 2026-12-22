@@ -12,17 +12,17 @@ public sealed record AntiCheatHint(AntiCheatLevel Level, string Name = "", strin
     string Short => Name switch { "Easy Anti-Cheat" => "EAC", _ => Name };
     public bool Optional => Level == AntiCheatLevel.Optional;
     public string Badge => Level switch {
-        AntiCheatLevel.AlwaysOn when SeenWhen != null => "Anti-cheat runs",
-        AntiCheatLevel.AlwaysOn => "Anti-cheat",
-        AntiCheatLevel.Optional => $"Anti-cheat ({Short})",
+        AntiCheatLevel.AlwaysOn when SeenWhen != null => UiLanguage.Get("AntiCheatRuns"),
+        AntiCheatLevel.AlwaysOn => UiLanguage.Get("AntiCheatBadge"),
+        AntiCheatLevel.Optional => UiLanguage.Format("AntiCheat2",Short),
         _ => ""
     };
     public string Explanation => Level switch {
-        AntiCheatLevel.AlwaysOn when SeenWhen != null => $"{Name} was running while this game ran ({SeenWhen}). It sees the changed driver file even in single-player and can block the game or flag the account, so Arc Cache doesn't set this game up. Start the game without it, if it can, and Arc Cache checks again.",
-        AntiCheatLevel.AlwaysOn => $"{Name} runs whenever this game starts. It can refuse the game's driver copy or flag the account, so don't set this game up.",
-        AntiCheatLevel.Optional => $"{Name} files were found. Only use Arc Cache if the game can start without it, like Halo MCC's \"anti-cheat disabled\" mode. If {Name} starts in every mode (Le Mans Ultimate, for example), don't set this game up: it sees the changed driver file and can block the game or flag the account, even in single-player.",
-        AntiCheatLevel.NoneFound => "No known anti-cheat files were found. That isn't a guarantee; Arc Cache checks again before setup.",
-        _ => "Not checked yet."
+        AntiCheatLevel.AlwaysOn when SeenWhen != null => UiLanguage.Format("WasRunningWhileThisGameRanItSeesThe",Name,SeenWhen),
+        AntiCheatLevel.AlwaysOn => UiLanguage.Format("RunsWheneverThisGameStartsItCanRefuseThe",Name),
+        AntiCheatLevel.Optional => UiLanguage.Format("FilesWereFoundOnlyUseArcCacheIfTheGame",Name,Name),
+        AntiCheatLevel.NoneFound => UiLanguage.Get("NoKnownAntiCheatFilesWereFoundThatIsntA"),
+        _ => UiLanguage.Get("NotCheckedYet2")
     };
 }
 

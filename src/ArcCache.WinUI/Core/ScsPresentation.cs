@@ -73,38 +73,38 @@ public static class ScsPresentation {
         return new TimeSpan(h,m,sec);
     }
 
-    public static string Size(long bytes)=>bytes>=1L<<30?(bytes/(double)(1L<<30)).ToString("0.0",CultureInfo.InvariantCulture)+" GB":(bytes/(double)(1L<<20)).ToString("0",CultureInfo.InvariantCulture)+" MB";
-    public static string Duration(TimeSpan t)=>t.TotalMinutes<1?"under 1 min":t.TotalHours<1?$"{(int)Math.Round(t.TotalMinutes)} min":$"{(int)t.TotalHours} h"+(t.Minutes>0?$" {t.Minutes} min":"");
+    public static string Size(long bytes)=>bytes>=1L<<30?UiLanguage.Format("SizeGb",(bytes/(double)(1L<<30)).ToString("0.0",CultureInfo.InvariantCulture)):UiLanguage.Format("SizeMb",(bytes/(double)(1L<<20)).ToString("0",CultureInfo.InvariantCulture));
+    public static string Duration(TimeSpan t)=>t.TotalMinutes<1?UiLanguage.Get("Under1Min"):t.TotalHours<1?$"{(int)Math.Round(t.TotalMinutes)} min":$"{(int)t.TotalHours} h"+(t.Minutes>0?$" {t.Minutes} min":"");
     static string Clock(TimeSpan t)=>t.TotalHours>=1?t.ToString(@"h\:mm\:ss",CultureInfo.InvariantCulture):t.ToString(@"m\:ss",CultureInfo.InvariantCulture);
 
     public static string StatusName(string status)=>status switch{
-        "Ready"=>"Ready to prepare","Warmed"=>"Prepared","Stale"=>"Needs preparing again","NeedsRecording"=>"Needs a recording",
-        "NeedsOfflineSession"=>"Needs one offline play session","Unsupported"=>"Not supported by SCSKiller",_=>status};
+        "Ready"=>UiLanguage.Get("ReadyToPrepare"),"Warmed"=>UiLanguage.Get("Prepared"),"Stale"=>UiLanguage.Get("NeedsPreparingAgain"),"NeedsRecording"=>UiLanguage.Get("NeedsARecording"),
+        "NeedsOfflineSession"=>UiLanguage.Get("NeedsOneOfflinePlaySession"),"Unsupported"=>UiLanguage.Get("NotSupportedBySCSKiller"),_=>status};
 
-    public const string NotChecked="Not checked yet. Check available shaders shows how many shaders this game has, how much cache they need and how long preparing takes.";
+    public static string NotChecked=>UiLanguage.Get("NotCheckedYetCheckAvailableShadersShows");
 
     /// <summary>The shader details for one game as the card shows them: a status title, SCSKiller's reason, label/value rows,
     /// an optional warning and when it was checked. cacheMiB: the game's cache size (512 = Default). cacheFileBytes: its linked
     /// Intel cache file's size now (null: not linked, or linked but gone when linked=true).</summary>
     public static ScsDetailView DetailView(ScsKillerGameStatus? s,int cacheMiB,long? cacheFileBytes=null,bool cacheFileLinked=false) {
         string limit=SetupPresentation.Limit(cacheMiB);
-        string cacheNow=cacheFileBytes is long have?$"{Size(have)} of {limit}":cacheFileLinked?$"no longer on disk · limit {limit}":$"not linked yet · limit {limit}";
-        if(s==null)return new("Not checked yet",NotChecked,[("Cache file",cacheNow)],null,"");
+        string cacheNow=cacheFileBytes is long have?$"{Size(have)} of {limit}":cacheFileLinked?UiLanguage.Format("NoLongerOnDiskLimit",limit):UiLanguage.Format("NotLinkedYetLimit",limit);
+        if(s==null)return new(UiLanguage.Get("NotCheckedYet"),NotChecked,[(UiLanguage.Get("CacheFile"),cacheNow)],null,"");
         var rows=new List<(string,string)>();
         string? time=s.EstimateTime is {} t?$"about {Duration(t)}":null;
-        if(s.Pipelines is long total)rows.Add(("Pipelines",$"{N(total)} ({N(s.Recorded)} recorded, {N(s.Generated)} generated)"+(s.ShadersInGame is long found?$" from {N(found)} shaders":"")));
-        else if(s.ShadersInGame is long found)rows.Add(("Shaders",N(found)+" in the game's files"));
-        if(time!=null&&s.Status!="Warmed")rows.Add(("Time to prepare",time));
-        rows.Add(("Cache file",cacheNow));
+        if(s.Pipelines is long total)rows.Add((UiLanguage.Get("Pipelines"),UiLanguage.Format("RecordedGenerated",N(total),N(s.Recorded),N(s.Generated))+(s.ShadersInGame is long found?UiLanguage.Format("FromShaders",N(found)):"")));
+        else if(s.ShadersInGame is long found)rows.Add((UiLanguage.Get("Shaders"),N(found)+UiLanguage.Get("InTheGamesFiles")));
+        if(time!=null&&s.Status!="Warmed")rows.Add((UiLanguage.Get("TimeToPrepare"),time));
+        rows.Add((UiLanguage.Get("CacheFile"),cacheNow));
         // The estimate is what the plan needs; once prepared, the real file size above is the better answer.
-        if(s.EstimateBytes is long need&&s.Status!="Warmed")rows.Add(("Estimated need","about "+Size(need)));
+        if(s.EstimateBytes is long need&&s.Status!="Warmed")rows.Add((UiLanguage.Get("EstimatedNeed"),"about "+Size(need)));
         if(s.WarmedAt is {} at){
-            rows.Add(("Last prepared",at.ToString("dd.MM.yyyy HH:mm",CultureInfo.InvariantCulture)+(s.WarmTime is {} wt?$" · took {Duration(wt)}":"")));
-            if(s.WarmCounts is {} c)rows.Add(("Not compiled",c));
-        }else rows.Add(("Last prepared","never"));
-        if(s.LastPlayTime is {} play)rows.Add(("Last play",$"{Duration(play)} · {N(s.LastPlayCompiles)} pipelines compiled while playing (slowest {s.LastPlayWorstMs} ms)"));
-        string? warning=s.EstimateBytes>(long)cacheMiB<<20?"The prepared shaders need more than the cache size, so the driver can't keep all of them"+(cacheMiB<16384?". A larger cache size keeps more.":"."):null;
-        return new(StatusName(s.Status),s.Reason.Length>0?Sentence(s.Reason):null,rows,warning,"Checked "+s.CheckedUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm",CultureInfo.InvariantCulture));
+            rows.Add((UiLanguage.Get("LastPrepared"),at.ToString("dd.MM.yyyy HH:mm",CultureInfo.InvariantCulture)+(s.WarmTime is {} wt?UiLanguage.Format("Took",Duration(wt)):"")));
+            if(s.WarmCounts is {} c)rows.Add((UiLanguage.Get("NotCompiled"),c));
+        }else rows.Add((UiLanguage.Get("LastPrepared"),"never"));
+        if(s.LastPlayTime is {} play)rows.Add((UiLanguage.Get("LastPlay"),UiLanguage.Format("PipelinesCompiledWhilePlayingSlowestMs",Duration(play),N(s.LastPlayCompiles),s.LastPlayWorstMs)));
+        string? warning=s.EstimateBytes>(long)cacheMiB<<20?UiLanguage.Get("ThePreparedShadersNeedMoreThanTheCache")+(cacheMiB<16384?UiLanguage.Get("ALargerCacheSizeKeepsMore"):"."):null;
+        return new(StatusName(s.Status),s.Reason.Length>0?Sentence(s.Reason):null,rows,warning,UiLanguage.Get("Checked")+s.CheckedUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm",CultureInfo.InvariantCulture));
     }
     /// <summary>The same details as plain lines (Activity log).</summary>
     public static IReadOnlyList<string> Details(ScsKillerGameStatus? s,int cacheMiB,long? cacheFileBytes=null,bool cacheFileLinked=false)=>Lines(DetailView(s,cacheMiB,cacheFileBytes,cacheFileLinked));
@@ -119,27 +119,27 @@ public static class ScsPresentation {
     static string Sentence(string text)=>text.Length==0?text:char.ToUpperInvariant(text[0])+text[1..]+(text.EndsWith('.')?"":".");
 
     static int Step(string stage)=>stage switch{"Indexing"=>1,"Planning"=>2,"Materializing"=>3,"Warming"=>4,_=>0};
-    static string StageName(string stage)=>stage switch{"Waiting"=>"Waiting for SCSKiller's queue","Indexing"=>"Reading the game's shaders","Planning"=>"Planning","Materializing"=>"Preparing the compile","Warming"=>"Compiling","Paused"=>"Paused",_=>stage};
+    static string StageName(string stage)=>stage switch{"Waiting"=>UiLanguage.Get("WaitingForSCSKillersQueue"),"Indexing"=>UiLanguage.Get("ReadingTheGamesShaders"),"Planning"=>UiLanguage.Get("Planning"),"Materializing"=>UiLanguage.Get("PreparingTheCompile"),"Warming"=>UiLanguage.Get("Compiling"),"Paused"=>UiLanguage.Get("Paused"),_=>stage};
 
     /// <summary>A running, finished or stopped compile. cache: "cache file 528 MB of 16 GB" or null; extra: e.g. the driver copy confirmation.</summary>
     public static ScsProgressView Progress(bool check,ScsKillerProgress? p,TimeSpan elapsed,string? cache,string? extra,bool done=false,bool stopped=false) {
         string Join(params string?[] parts)=>string.Join(" · ",parts.Where(x=>!string.IsNullOrEmpty(x)));
         string Lines(params string?[] lines)=>string.Join("\n",lines.Where(x=>!string.IsNullOrEmpty(x)));
         bool counted=p is {Total:>0};double? percent=counted?Math.Min(100,p!.Done*100.0/p.Total):null;
-        string? failed=p is null?null:Join(p.Failed>0?$"{N(p.Failed)} failed (the driver rejected them)":null,p.Skipped>0?$"{N(p.Skipped)} skipped (not in this install)":null);
+        string? failed=p is null?null:Join(p.Failed>0?UiLanguage.Format("FailedTheDriverRejectedThem",N(p.Failed)):null,p.Skipped>0?UiLanguage.Format("SkippedNotInThisInstall",N(p.Skipped)):null);
         // SCSKiller's note repeats the failed/skipped counts at the end; show it only when it says something else.
         string? note=p?.Note is {} n&&!n.Contains("failed",StringComparison.OrdinalIgnoreCase)&&!n.Contains("skipped",StringComparison.OrdinalIgnoreCase)?n:null;
-        if(check)return new(done?100:null,done?"Done":"Checking available shaders…",done?"":$"Running {Clock(elapsed)}");
-        if(done)return new(100,counted?$"Done · {N(p!.Done)} compile jobs in {Duration(elapsed)}":$"Done in {Duration(elapsed)}",Lines(Join(cache,extra),failed));
-        if(stopped)return new(percent,counted?$"Stopped at {percent:0}%":"Stopped",Lines(counted?$"{N(p!.Done)} of {N(p.Total)} compile jobs done; what was compiled stays in the cache":"Nothing was compiled yet",cache));
-        if(p==null)return new(null,"Starting SCSKiller…",Join($"Running {Clock(elapsed)}",extra));
+        if(check)return new(done?100:null,done?UiLanguage.Get("Done"):UiLanguage.Get("CheckingAvailableShaders"),done?"":UiLanguage.Format("Running",Clock(elapsed)));
+        if(done)return new(100,counted?UiLanguage.Format("DoneCompileJobsIn",N(p!.Done),Duration(elapsed)):UiLanguage.Format("DoneIn",Duration(elapsed)),Lines(Join(cache,extra),failed));
+        if(stopped)return new(percent,counted?UiLanguage.Format("StoppedAt",percent):UiLanguage.Get("Stopped"),Lines(counted?UiLanguage.Format("OfCompileJobsDoneWhatWasCompiledStaysIn",N(p!.Done),N(p.Total)):UiLanguage.Get("NothingWasCompiledYet"),cache));
+        if(p==null)return new(null,UiLanguage.Get("StartingSCSKiller"),Join(UiLanguage.Format("Running",Clock(elapsed)),extra));
         int step=Step(p.Stage);
-        string headline=(step>0?$"Step {step} of 4: ":"")+StageName(p.Stage)+(counted?$" · {percent:0}%":"");
+        string headline=(step>0?UiLanguage.Format("StepOf4",step):"")+StageName(p.Stage)+(counted?$" · {percent:0}%":"");
         // SCSKiller counts compile jobs, not pipelines: on Intel each pipeline's stages and the game's D3D11 shaders are
         // jobs of their own, so this total is much larger than the pipeline count in the details above.
-        string? counts=counted?$"{N(p.Done)} of {N(p.Total)} compile jobs":null;
-        string? rate=p.PerSecond>0?$"{N((long)p.PerSecond)} per second":null;
-        string? left=p.PerSecond>0&&counted&&p.Done<p.Total?$"about {Duration(TimeSpan.FromSeconds((p.Total-p.Done)/p.PerSecond))} left":null;
+        string? counts=counted?UiLanguage.Format("OfCompileJobs",N(p.Done),N(p.Total)):null;
+        string? rate=p.PerSecond>0?UiLanguage.Format("PerSecond",N((long)p.PerSecond)):null;
+        string? left=p.PerSecond>0&&counted&&p.Done<p.Total?UiLanguage.Format("AboutLeft",Duration(TimeSpan.FromSeconds((p.Total-p.Done)/p.PerSecond))):null;
         return new(percent,headline,Lines(Join(counts,rate,left,$"running {Clock(elapsed)}"),Join(cache,extra),Join(failed,note)));
     }
 

@@ -18,7 +18,7 @@ public sealed class SafetyClient(string workerPath) {
         if(QuickActions.Contains(request.Action)){
             using var limit=CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);limit.CancelAfter(QuickLimit);
             try{return await RunCore(request,limit.Token);}
-            catch(OperationCanceledException)when(!cancellationToken.IsCancellationRequested){throw new TimeoutException($"The safety engine did not answer within {QuickLimit.TotalSeconds:0} s ({request.Action}). It was stopped; nothing was changed.");}
+            catch(OperationCanceledException)when(!cancellationToken.IsCancellationRequested){throw new TimeoutException(UiLanguage.Format("TheSafetyEngineDidNotAnswerWithinSItWas",QuickLimit.TotalSeconds,request.Action));}
         }
         return await RunCore(request,cancellationToken);
     }
@@ -26,21 +26,21 @@ public sealed class SafetyClient(string workerPath) {
         var watch=Stopwatch.StartNew();Trace("worker-request",request);
         try {
         var info=new ProcessStartInfo(workerPath) {UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true};
-        using var process=Process.Start(info)??throw new IOException("The safety engine could not start.");
+        using var process=Process.Start(info)??throw new IOException(UiLanguage.Get("TheSafetyEngineCouldNotStart"));
         Task<string> output=process.StandardOutput.ReadToEndAsync(),errors=ReadErrors(process.StandardError);
         await process.StandardInput.WriteAsync(JsonSerializer.Serialize(request));process.StandardInput.Close();
         try{await process.WaitForExitAsync(cancellationToken);}
         catch(OperationCanceledException){try{if(!process.HasExited)process.Kill(entireProcessTree:true);}catch{}try{await process.WaitForExitAsync();}catch{}await Task.WhenAll(output,errors);throw;}
         string raw=await output,stderr=await errors;
-        if(string.IsNullOrWhiteSpace(raw))throw new IOException("The safety engine stopped without a result. "+stderr);
-        var reply=JsonSerializer.Deserialize<WorkerReply>(raw,new JsonSerializerOptions{PropertyNameCaseInsensitive=true})??throw new IOException("Invalid safety-engine response.");
-        if(process.ExitCode!=0&&reply.Ok)throw new IOException("The engine exited unexpectedly. Inspect the recovery receipt before retrying.");
+        if(string.IsNullOrWhiteSpace(raw))throw new IOException(UiLanguage.Get("TheSafetyEngineStoppedWithoutAResult")+stderr);
+        var reply=JsonSerializer.Deserialize<WorkerReply>(raw,new JsonSerializerOptions{PropertyNameCaseInsensitive=true})??throw new IOException(UiLanguage.Get("InvalidSafetyEngineResponse"));
+        if(process.ExitCode!=0&&reply.Ok)throw new IOException(UiLanguage.Get("TheEngineExitedUnexpectedlyInspectThe"));
         Trace("worker-result",new{Action=request.Action,ElapsedMs=watch.ElapsedMilliseconds,ExitCode=process.ExitCode,reply.Ok,reply.Message,reply.Data,Stderr=stderr});
         return reply;
         }catch(Exception e){Trace("worker-error",new{Action=request.Action,ElapsedMs=watch.ElapsedMilliseconds,Error=e.ToString()});throw;}
     }
 }
-public sealed record ReceiptState(int Schema,string Executable,string Folder,int MiB,string Status,Dictionary<string,string> Files,bool Trial=false);
+public sealed record ReceiptState(int Schema,string Executable,string Folder,int MiB,string Status,Dictionary<string,string> Files,bool Trial=false,string? OriginalHash=null);
 public sealed record GameSetupState(bool ReceiptExists,bool FolderExists,bool RecordValid,bool ContentsValid,ReceiptState? Receipt,string? Error,bool CompatibilityRepairRequired=false,bool TrialNeedsRetest=false) {
     public bool Configured => !CompatibilityRepairRequired&&RecordValid&&ContentsValid&&FolderExists&&Receipt!=null;
     public bool CanPrepare => !FolderExists&&(!ReceiptExists||(RecordValid&&ContentsValid&&Receipt?.Status=="removed"));

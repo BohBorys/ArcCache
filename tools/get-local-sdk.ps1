@@ -1,5 +1,5 @@
 $ErrorActionPreference='Stop'
-$base=Join-Path (Resolve-Path "$PSScriptRoot\..\..").Path 'bin\tools'
+$base=Join-Path (Resolve-Path "$PSScriptRoot\..").Path 'bin\tools'
 $dest=Join-Path $base 'dotnet'
 if(Test-Path $dest){throw "Directory already exists: $dest"}
 New-Item -ItemType Directory -Force $base | Out-Null

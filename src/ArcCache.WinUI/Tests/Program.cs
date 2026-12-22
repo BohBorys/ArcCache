@@ -79,6 +79,26 @@ Test("Automatic game polling does not flash Checking or rerender unchanged resul
 });
 GameLibraryTests.Run(Test,Check);
 LocalRecorderAdapterTests.Run(Test,Check);
+Test("Cache backup keeps a verified copy per driver and saves current data before restoring",()=>{
+ string root=Path.Combine(Path.GetTempPath(),"ArcBackup-"+Guid.NewGuid().ToString("N"));
+ try{
+  string intel=Path.Combine(root,"intel"),name=new string('A',64),driver=new string('B',64),file=Path.Combine(intel,name);
+  Directory.CreateDirectory(intel);File.WriteAllBytes(file,[1,2,3]);
+  var backups=new CacheBackup(root,name,driver,1,intel);
+  Check(backups.Latest()==null,"Unexpected backup");
+  string first=backups.Save();File.WriteAllBytes(file,[4,5,6,7]);
+  backups.Restore(first);
+  Check(File.ReadAllBytes(file).SequenceEqual(new byte[]{1,2,3}),"Restore failed");
+  Check(Directory.GetFiles(Path.GetDirectoryName(first)!,"*.cache").Length==2,"Current data was not saved first");
+  var other=new CacheBackup(root,name,new string('C',64),1,intel);
+  bool refused=false;try{other.Restore(first);}catch(IOException){refused=true;}
+  Check(refused&&other.Latest()==null,"Another driver's backup was accepted");
+  File.WriteAllBytes(first,[9]);refused=false;try{backups.Restore(first);}catch(IOException){refused=true;}
+  Check(refused&&File.ReadAllBytes(file).SequenceEqual(new byte[]{1,2,3}),"Damaged backup was restored");
+  File.WriteAllBytes(file,new byte[(1<<20)+1]);refused=false;try{backups.Save();}catch(IOException){refused=true;}
+  Check(refused,"Oversized cache was saved");
+ }finally{if(Directory.Exists(root))Directory.Delete(root,true);}
+});
 Test("Public compiler must confirm its isolated data directory, selected game and recorder protection",()=>{
     string folder=Path.Combine(Path.GetTempPath(),"ArcMirrorContract");
     string Response(string directory,uint game,bool protect)=>JsonSerializer.Serialize(new{arcDataDirectory=directory,arcReadOnlyRecorders=protect,arcSelectedGame="steam:"+game});

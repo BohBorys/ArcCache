@@ -11,7 +11,7 @@ public sealed record SteamGame(uint AppId, string Name, string InstallDirectory,
     public string? SetupBadge { get; init; }
     public bool HasSetupBadge => !string.IsNullOrWhiteSpace(SetupBadge);
     /// <summary>"Ready" (set up and its load verified) gets the green badge; every other setup badge stays neutral.</summary>
-    public bool SetupReady => SetupBadge == "Ready";
+    public bool SetupReady => SetupBadge == UiLanguage.Get("Ready");
     public bool HasNeutralSetupBadge => HasSetupBadge && !SetupReady;
     public AntiCheatHint AntiCheat { get; init; } = AntiCheatHint.NotChecked;
     public bool HasAlwaysOnAntiCheat => AntiCheat.AlwaysOn;
