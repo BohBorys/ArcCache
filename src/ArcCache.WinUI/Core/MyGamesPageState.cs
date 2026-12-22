@@ -1,4 +1,4 @@
-﻿namespace ArcCache.Core;
+namespace ArcCache.Core;
 
 public enum MyGamesLoadResult { Unknown, Checking, DriverCopyLoaded, NormalDriverLoaded, Failed }
 public enum MyGamesAction { None, AddGame, ChooseGame, ChooseAnotherGame, OpenGraphics, OpenGameFolder, UpdateRecorder, LaunchForDiscovery, SetUp, Launch, LaunchAgain, ApplySize, RestoreGame, ReviewSetup, ReviewSavedSetup }
@@ -64,99 +64,99 @@ public static class MyGamesPageStates {
             progressText, Button(i, action), action, warning);
 
     static string Button(MyGamesPageInputs i, MyGamesAction action) => action switch {
-        MyGamesAction.AddGame => "Add a game",
-        MyGamesAction.ChooseGame => "Choose a game",
-        MyGamesAction.ChooseAnotherGame => "Choose another game",
-        MyGamesAction.OpenGraphics => "Open Graphics",
+        MyGamesAction.AddGame => UiLanguage.Get("AddAGame"),
+        MyGamesAction.ChooseGame => UiLanguage.Get("ChooseAGame"),
+        MyGamesAction.ChooseAnotherGame => UiLanguage.Get("ChooseAnotherGame"),
+        MyGamesAction.OpenGraphics => UiLanguage.Get("OpenGraphics"),
         MyGamesAction.LaunchForDiscovery or MyGamesAction.Launch => i.LaunchLabel,
-        MyGamesAction.LaunchAgain => "Launch again",
-        MyGamesAction.SetUp => "Set up this game",
-        MyGamesAction.ApplySize => "Apply " + i.CacheSize,
-        MyGamesAction.RestoreGame => "Use default settings",
-        MyGamesAction.ReviewSetup => "Review setup",
-        MyGamesAction.ReviewSavedSetup => "Review saved setup",
-        MyGamesAction.OpenGameFolder => "Open game folder",
-        MyGamesAction.UpdateRecorder => "Set up recorder",
+        MyGamesAction.LaunchAgain => UiLanguage.Get("LaunchAgain"),
+        MyGamesAction.SetUp => UiLanguage.Get("SetUpThisGame"),
+        MyGamesAction.ApplySize => UiLanguage.Get("Apply") + i.CacheSize,
+        MyGamesAction.RestoreGame => UiLanguage.Get("UseDefaultSettingsDetail"),
+        MyGamesAction.ReviewSetup => UiLanguage.Get("ReviewSetup"),
+        MyGamesAction.ReviewSavedSetup => UiLanguage.Get("ReviewSavedSetup"),
+        MyGamesAction.OpenGameFolder => UiLanguage.Get("OpenGameFolder"),
+        MyGamesAction.UpdateRecorder => UiLanguage.Get("SetUpRecorder"),
         _ => string.Empty
     };
 
     public static MyGamesPageState Resolve(MyGamesPageInputs i) {
         if (!i.HasGames)
-            return Make(i,"empty-library","No games yet","",false,true,false,false,"","",false,"","",false,"","",false,0,false,false,false,false,false,false,"",MyGamesAction.AddGame);
+            return Make(i,"empty-library",UiLanguage.Get("NoGamesYet"),"",false,true,false,false,"","",false,"","",false,"","",false,0,false,false,false,false,false,false,"",MyGamesAction.AddGame);
         if (!i.HasSelection)
-            return Make(i,"no-selection","Choose a game","",false,false,true,false,"","",false,"","",false,"","",false,0,false,false,false,false,false,false,"",MyGamesAction.None);
+            return Make(i,"no-selection",UiLanguage.Get("ChooseAGame"),"",false,false,true,false,"","",false,"","",false,"","",false,0,false,false,false,false,false,false,"",MyGamesAction.None);
         if (!i.GameInstalled)
-            return Make(i,"game-uninstalled","Game not found","Not installed",false,false,false,false,"","",false,"","",false,"","",false,0,false,false,false,false,false,false,"",MyGamesAction.ReviewSavedSetup,"The game is no longer installed. Its saved setup can still be reviewed or removed.");
+            return Make(i,"game-uninstalled",UiLanguage.Get("GameNotFound"),UiLanguage.Get("NotInstalled"),false,false,false,false,"","",false,"","",false,"","",false,0,false,false,false,false,false,false,"",MyGamesAction.ReviewSavedSetup,UiLanguage.Get("TheGameIsNoLongerInstalledItsSaved"));
         // Recorder state table: incompatible installed recorder + local adaptation available -> Blocked / Set up recorder.
         // The next action uses the selected recorder; it never substitutes unpublished bundled functionality.
         if (i.ModBlocker is { } old && i.RecorderUpdate)
-            return Make(i,"blocked-by-old-recorder","Recorder needs setup","Blocked",false,false,false,false,"","",false,"","",false,"","",false,0,false,false,false,false,false,false,"",MyGamesAction.UpdateRecorder,$"Found {old.DisplayName}. This version can't run beside a driver copy without a local adapter. Set up the recorder from your selected SCSKiller.\nFile: {old.Path}");
+            return Make(i,"blocked-by-old-recorder",UiLanguage.Get("RecorderNeedsSetup"),UiLanguage.Get("Blocked"),false,false,false,false,"","",false,"","",false,"","",false,0,false,false,false,false,false,false,"",MyGamesAction.UpdateRecorder,$"Found {old.DisplayName}. This version can't run beside a driver copy without a local adapter. Set up the recorder from your selected SCSKiller.\nFile: {old.Path}");
         if (i.ModBlocker is { } blocker)
-            return Make(i,"blocked-by-another-mod","Blocked by another mod","Blocked",false,false,false,false,"","",false,"","",false,"","",false,0,false,false,false,false,false,false,"",MyGamesAction.OpenGameFolder,$"Found {blocker.DisplayName}. A mod such as OptiScaler or ReShade also hooks into DirectX, and combining both can crash the game.\nFile: {blocker.Path}\nRemove or disable the mod, then check again.");
+            return Make(i,"blocked-by-another-mod",UiLanguage.Get("BlockedByAnotherMod"),UiLanguage.Get("Blocked"),false,false,false,false,"","",false,"","",false,"","",false,0,false,false,false,false,false,false,"",MyGamesAction.OpenGameFolder,$"Found {blocker.DisplayName}. A mod such as OptiScaler or ReShade also hooks into DirectX, and combining both can crash the game.\nFile: {blocker.Path}\nRemove or disable the mod, then check again.");
         // An anti-cheat that runs next to the game sees the changed driver file, whatever mode the game is in.
         // The user can still choose to go ahead (AntiCheatOverride) after a full warning; then the normal flow continues.
         if (i.AntiCheatSeen is null && i.AntiCheatFiles is { AlwaysOn: true } files && i.AntiCheatOverride is null)
-            return Make(i,"anticheat-files","This game uses an anti-cheat","Anti-cheat",false,false,false,false,"","",false,"","",false,"","",false,0,false,false,false,false,false,false,"",i.SetupExists?MyGamesAction.RestoreGame:MyGamesAction.None,
+            return Make(i,"anticheat-files",UiLanguage.Get("ThisGameUsesAnAntiCheat"),"Anti-cheat",false,false,false,false,"","",false,"","",false,"","",false,0,false,false,false,false,false,false,"",i.SetupExists?MyGamesAction.RestoreGame:MyGamesAction.None,
                 $"{files.Name} runs whenever this game starts. It would see the changed Intel driver file, even in single-player, and could block the game or get your account banned. Arc Cache doesn't set this game up unless you accept that risk.");
         if (i.AntiCheatSeen is { } seen && i.AntiCheatOverride is null)
             return i.SetupExists
-                ? Make(i,"anticheat-with-copy","Anti-cheat ran with the driver copy","Anti-cheat",false,false,false,false,"","",false,"","",false,"","",false,0,false,false,false,false,false,false,"",MyGamesAction.RestoreGame,
+                ? Make(i,"anticheat-with-copy",UiLanguage.Get("AntiCheatRanWithTheDriverCopy"),"Anti-cheat",false,false,false,false,"","",false,"","",false,"","",false,0,false,false,false,false,false,false,"",MyGamesAction.RestoreGame,
                     $"{seen.Name} was running while this game ran with its driver copy ({seen.When}). The anti-cheat can see the changed Intel driver file and may block the game or flag your account. Choose Use default settings. Set it up again only if the game can start without {seen.Name}.")
-                : Make(i,"anticheat-running","Anti-cheat runs with this game","Anti-cheat",false,false,false,false,"","",false,"","",false,"","",false,0,false,false,false,false,false,false,"",MyGamesAction.None,
+                : Make(i,"anticheat-running",UiLanguage.Get("AntiCheatRunsWithThisGame"),"Anti-cheat",false,false,false,false,"","",false,"","",false,"","",false,0,false,false,false,false,false,false,"",MyGamesAction.None,
                     $"{seen.Name} was running while this game ran ({seen.When}). It would see the changed driver file, even in single-player, and could block the game or flag your account, so Arc Cache doesn't set this game up.\nIf the game can start without it (like Halo MCC's \"anti-cheat disabled\" mode), start it that way and leave it running for 30 seconds; Arc Cache checks automatically. If another game with anti-cheat was open at the same time, close that one first.");
         if (i.SetupExists && !i.ProfileFound)
-            return Make(i,"setup-needs-attention","Setup needs attention","Needs attention",false,false,false,false,"","",false,"","",false,"","",false,0,false,false,false,false,false,false,"",MyGamesAction.RestoreGame,
+            return Make(i,"setup-needs-attention",UiLanguage.Get("SetupNeedsAttention"),UiLanguage.Get("NeedsAttention"),false,false,false,false,"","",false,"","",false,"","",false,0,false,false,false,false,false,false,"",MyGamesAction.RestoreGame,
                 "This game's saved driver copy doesn't match the current game files (for example after a game update). Use default settings first, then start the game once so Arc Cache can find it again.");
         if (i.Dx12Unavailable)
-            return Make(i,"dx12-unavailable","DirectX 12 unavailable","No DirectX 12",false,false,false,false,"","",false,"","",false,"","",false,0,false,false,false,false,false,false,"",MyGamesAction.None,"This game does not provide a usable DirectX 12 launch path, so it cannot use a game-specific driver copy.");
+            return Make(i,"dx12-unavailable",UiLanguage.Get("Directx12Unavailable"),UiLanguage.Get("NoDirectx12"),false,false,false,false,"","",false,"","",false,"","",false,0,false,false,false,false,false,false,"",MyGamesAction.None,UiLanguage.Get("ThisGameDoesNotProvideAUsableDirectx"));
         if (i.SetupExists && !i.SetupValid)
-            return Make(i,"problem-recovery","Needs attention","Needs attention",false,false,false,false,"","",false,"","",false,"","",false,0,false,false,false,false,false,false,"",MyGamesAction.ReviewSetup,"The saved setup record does not match the game files. Review or undo it before setting this game up again.");
+            return Make(i,"problem-recovery",UiLanguage.Get("NeedsAttention"),UiLanguage.Get("NeedsAttention"),false,false,false,false,"","",false,"","",false,"","",false,0,false,false,false,false,false,false,"",MyGamesAction.ReviewSetup,UiLanguage.Get("TheSavedSetupRecordDoesNotMatchThe"));
         if (i.SetupExists && i.TrialNeedsRetest)
-            return Make(i,"size-retest-required","Retest this size","Retest needed",false,false,false,false,"","",false,"","",false,"","",false,0,false,false,false,false,false,false,"",MyGamesAction.OpenGraphics,"The saved "+i.CacheSize+" test is from an older app version. Run a new Graphics test for this size, or use default settings under Advanced.");
+            return Make(i,"size-retest-required",UiLanguage.Get("RetestThisSize"),UiLanguage.Get("RetestNeeded"),false,false,false,false,"","",false,"","",false,"","",false,0,false,false,false,false,false,false,"",MyGamesAction.OpenGraphics,UiLanguage.Get("TheSaved")+i.CacheSize+" test is from an older app version. Run a new Graphics test for this size, or use default settings under Advanced.");
         if (!i.GraphicsReady)
-            return Make(i,"graphics-not-ready","Finish Graphics setup first","",false,false,false,true,"","",false,"","",false,"","",false,0,false,false,false,false,false,false,"",MyGamesAction.OpenGraphics);
+            return Make(i,"graphics-not-ready",UiLanguage.Get("FinishGraphicsSetupFirst"),"",false,false,false,true,"","",false,"","",false,"","",false,0,false,false,false,false,false,false,"",MyGamesAction.OpenGraphics);
         if (i.SetupRunning)
-            return Make(i,"setup-running","Setting up","",true,false,false,false,"Setting up…","Creating the unchanged Default-size driver copy.",false,"Waiting for step 1","",false,"Waiting for step 2","",false,1,false,false,false,false,true,false,"Step 1 of 3 · Creating the Default driver copy",MyGamesAction.None);
+            return Make(i,"setup-running",UiLanguage.Get("SettingUp"),"",true,false,false,false,UiLanguage.Get("SettingUpDetail"),UiLanguage.Get("CreatingTheUnchangedDefaultSizeDriverCopy"),false,UiLanguage.Get("WaitingForStep1"),"",false,UiLanguage.Get("WaitingForStep2"),"",false,1,false,false,false,false,true,false,UiLanguage.Get("Step1Of3CreatingTheDefaultDriver"),MyGamesAction.None);
         if (i.RequiresTrialProfile && !i.TrialProfileFound && !i.SetupExists)
-            return Make(i,"trial-profile-not-found","Game check needed","",true,false,false,false,"Game check needed","Start the game once in DirectX 12 with the normal Intel driver so Arc Cache can identify its files. Close the game before setup.",false,"Waiting for step 1","",false,"Waiting for step 2","",false,1,false,false,false,false,false,false,"",MyGamesAction.LaunchForDiscovery);
+            return Make(i,"trial-profile-not-found",UiLanguage.Get("GameCheckNeeded"),"",true,false,false,false,UiLanguage.Get("GameCheckNeeded"),UiLanguage.Get("StartTheGameOnceInDirectx12With"),false,UiLanguage.Get("WaitingForStep1"),"",false,UiLanguage.Get("WaitingForStep2"),"",false,1,false,false,false,false,false,false,"",MyGamesAction.LaunchForDiscovery);
         if (!i.ProfileFound && !i.SetupExists)
-            return Make(i,"profile-not-found","Game not detected yet","",true,false,false,false,"Game not detected yet","Start the game once in DirectX 12 so Arc Cache can find its files.",false,"Waiting for step 1","",false,"Waiting for step 2","",false,1,false,false,false,false,false,false,"",MyGamesAction.LaunchForDiscovery);
+            return Make(i,"profile-not-found",UiLanguage.Get("GameNotDetectedYet"),"",true,false,false,false,UiLanguage.Get("GameNotDetectedYet"),UiLanguage.Get("StartTheGameOnceInDirectx12So"),false,UiLanguage.Get("WaitingForStep1"),"",false,UiLanguage.Get("WaitingForStep2"),"",false,1,false,false,false,false,false,false,"",MyGamesAction.LaunchForDiscovery);
         if (!i.SetupExists)
-            return Make(i,"not-set-up","Not set up","",true,false,false,false,"Ready to set up","This creates an unchanged Default-size driver copy. You can choose a larger size after it loads once.",false,"Waiting for step 1","",false,"Waiting for step 2","",false,1,false,false,true,false,false,false,"",MyGamesAction.SetUp);
+            return Make(i,"not-set-up",UiLanguage.Get("NotSetUp"),"",true,false,false,false,UiLanguage.Get("ReadyToSetUp"),UiLanguage.Get("ThisCreatesAnUnchangedDefaultSizeDriverCopy"),false,UiLanguage.Get("WaitingForStep1"),"",false,UiLanguage.Get("WaitingForStep2"),"",false,1,false,false,true,false,false,false,"",MyGamesAction.SetUp);
 
         if (!i.ControlVerified && i.AppliedDefault) {
             if (i.LoadResult == MyGamesLoadResult.Checking)
-                return Make(i,"first-check-running","Set up · checking launch","Set up",true,false,false,false,"Default driver copy created","",true,"Checking what loaded…","Keep the game open while Arc Cache checks its driver copy.",false,"Waiting for step 2","",false,2,false,false,false,false,true,true,"Step 2 of 3 · Checking the loaded driver",MyGamesAction.None);
+                return Make(i,"first-check-running",UiLanguage.Get("SetUpCheckingLaunch"),UiLanguage.Get("SetUp"),true,false,false,false,UiLanguage.Get("DefaultDriverCopyCreated"),"",true,UiLanguage.Get("CheckingWhatLoaded"),UiLanguage.Get("KeepTheGameOpenWhileArcCacheChecks"),false,UiLanguage.Get("WaitingForStep2"),"",false,2,false,false,false,false,true,true,UiLanguage.Get("Step2Of3CheckingTheLoadedDriver"),MyGamesAction.None);
             if (i.LoadResult == MyGamesLoadResult.NormalDriverLoaded)
                 return NormalDriver(i, true);
             if (i.LoadResult == MyGamesLoadResult.Failed)
-                return Make(i,"problem-check-failed","Needs attention","Needs attention",true,false,false,false,"Default driver copy created","",true,"Check could not finish","Close the game and try the check again.",false,"Waiting for step 2","",false,2,false,false,false,false,false,false,"",MyGamesAction.LaunchAgain,"Arc Cache could not confirm which driver loaded.");
-            return Make(i,"first-launch-waiting","Set up · launch to check","Set up",true,false,false,false,"Default driver copy created","",true,"Launch and check","Start in DirectX 12. Arc Cache checks the loaded driver while the game is open.",false,"Waiting for step 2","",false,2,false,false,false,true,false,false,"",MyGamesAction.Launch);
+                return Make(i,"problem-check-failed",UiLanguage.Get("NeedsAttention"),UiLanguage.Get("NeedsAttention"),true,false,false,false,UiLanguage.Get("DefaultDriverCopyCreated"),"",true,UiLanguage.Get("CheckCouldNotFinish"),UiLanguage.Get("CloseTheGameAndTryTheCheckAgain"),false,UiLanguage.Get("WaitingForStep2"),"",false,2,false,false,false,false,false,false,"",MyGamesAction.LaunchAgain,UiLanguage.Get("ArcCacheCouldNotConfirmWhichDriverLoaded"));
+            return Make(i,"first-launch-waiting",UiLanguage.Get("SetUpLaunchToCheck"),UiLanguage.Get("SetUp"),true,false,false,false,UiLanguage.Get("DefaultDriverCopyCreated"),"",true,UiLanguage.Get("LaunchAndCheck"),UiLanguage.Get("StartInDirectx12ArcCacheChecksThe"),false,UiLanguage.Get("WaitingForStep2"),"",false,2,false,false,false,true,false,false,"",MyGamesAction.Launch);
         }
         if (i.SizeApplyRunning)
-            return Make(i,"size-apply-running","Applying cache size","Set up",true,false,false,false,"Default driver copy created","",true,"First launch checked","",true,"Applying " + i.CacheSize + "…","",false,3,false,false,false,true,false,true,"Step 3 of 3 · Applying " + i.CacheSize,MyGamesAction.None);
+            return Make(i,"size-apply-running",UiLanguage.Get("ApplyingCacheSize"),UiLanguage.Get("SetUp"),true,false,false,false,UiLanguage.Get("DefaultDriverCopyCreated"),"",true,UiLanguage.Get("FirstLaunchChecked"),"",true,UiLanguage.Get("Applying") + i.CacheSize + "…","",false,3,false,false,false,true,false,true,UiLanguage.Get("Step3Of3Applying") + i.CacheSize,MyGamesAction.None);
         if (i.AppliedDefault) {
             if (i.LoadResult == MyGamesLoadResult.NormalDriverLoaded) return NormalDriver(i, false);
             if (i.LoadResult == MyGamesLoadResult.Checking)
-                return Make(i,"first-check-running","Set up · checking launch","Set up",true,false,false,false,"Default driver copy created","",true,"Checking what loaded…","Keep the game open while Arc Cache checks its driver copy.",false,"Waiting for step 2","",false,2,false,false,false,false,true,true,"Step 2 of 3 · Checking the loaded driver",MyGamesAction.None);
+                return Make(i,"first-check-running",UiLanguage.Get("SetUpCheckingLaunch"),UiLanguage.Get("SetUp"),true,false,false,false,UiLanguage.Get("DefaultDriverCopyCreated"),"",true,UiLanguage.Get("CheckingWhatLoaded"),UiLanguage.Get("KeepTheGameOpenWhileArcCacheChecks"),false,UiLanguage.Get("WaitingForStep2"),"",false,2,false,false,false,false,true,true,UiLanguage.Get("Step2Of3CheckingTheLoadedDriver"),MyGamesAction.None);
             if (i.LoadResult == MyGamesLoadResult.Failed)
-                return Make(i,"problem-check-failed","Needs attention","Needs attention",true,false,false,false,"Default driver copy created","",true,"Check could not finish","Close the game and try the check again.",false,"Waiting for step 2","",false,2,false,false,false,false,false,false,"",MyGamesAction.LaunchAgain,"Arc Cache could not confirm which driver loaded.");
+                return Make(i,"problem-check-failed",UiLanguage.Get("NeedsAttention"),UiLanguage.Get("NeedsAttention"),true,false,false,false,UiLanguage.Get("DefaultDriverCopyCreated"),"",true,UiLanguage.Get("CheckCouldNotFinish"),UiLanguage.Get("CloseTheGameAndTryTheCheckAgain"),false,UiLanguage.Get("WaitingForStep2"),"",false,2,false,false,false,false,false,false,"",MyGamesAction.LaunchAgain,UiLanguage.Get("ArcCacheCouldNotConfirmWhichDriverLoaded"));
             if (i.ChosenDefault && i.LoadResult == MyGamesLoadResult.DriverCopyLoaded)
-                return Make(i,"default-verified","Ready to play · Default","Ready",true,false,false,false,"Default driver copy created","",true,"Driver copy loaded","Arc Cache saw this game's private driver path and matching file.",true,"Default cache size","The unchanged Default-size copy is ready for this game.",true,3,true,false,false,false,false,false,"",MyGamesAction.Launch);
+                return Make(i,"default-verified",UiLanguage.Get("ReadyToPlayDefault"),"Ready",true,false,false,false,UiLanguage.Get("DefaultDriverCopyCreated"),"",true,UiLanguage.Get("DriverCopyLoaded"),UiLanguage.Get("ArcCacheSawThisGameSPrivateDriver"),true,UiLanguage.Get("DefaultCacheSize"),UiLanguage.Get("TheUnchangedDefaultSizeCopyIsReadyFor"),true,3,true,false,false,false,false,false,"",MyGamesAction.Launch);
             if (!i.ChosenDefault)
-                return Make(i,"size-apply-pending","Set up · choose a cache size","Set up",true,false,false,false,"Default driver copy created","",true,"Driver copy loaded","",true,"Choose a cache size","Only sizes supported by this driver are shown.",false,3,true,false,false,false,false,false,"",MyGamesAction.ApplySize);
-            return Make(i,"default-verified","Ready to play · Default","Ready",true,false,false,false,"Default driver copy created","",true,"Driver copy loaded","",true,"Default cache size","The unchanged Default-size copy is ready for this game.",true,3,true,false,false,false,false,false,"",MyGamesAction.Launch);
+                return Make(i,"size-apply-pending",UiLanguage.Get("SetUpChooseACacheSize"),UiLanguage.Get("SetUp"),true,false,false,false,UiLanguage.Get("DefaultDriverCopyCreated"),"",true,UiLanguage.Get("DriverCopyLoaded"),"",true,UiLanguage.Get("ChooseACacheSize"),UiLanguage.Get("OnlySizesSupportedByThisDriverAreShown"),false,3,true,false,false,false,false,false,"",MyGamesAction.ApplySize);
+            return Make(i,"default-verified",UiLanguage.Get("ReadyToPlayDefault"),"Ready",true,false,false,false,UiLanguage.Get("DefaultDriverCopyCreated"),"",true,UiLanguage.Get("DriverCopyLoaded"),"",true,UiLanguage.Get("DefaultCacheSize"),UiLanguage.Get("TheUnchangedDefaultSizeCopyIsReadyFor"),true,3,true,false,false,false,false,false,"",MyGamesAction.Launch);
         }
         if (!i.AppliedChoiceMatches)
-            return Make(i,i.AppliedDefault?"size-apply-pending":"size-change-pending","Set up · choose a cache size","Set up",true,false,false,false,"Default driver copy created","",true,"First launch checked","",true,"Choose a cache size","Only sizes supported by this driver are shown.",false,3,true,false,false,false,false,false,"",MyGamesAction.ApplySize);
+            return Make(i,i.AppliedDefault?"size-apply-pending":"size-change-pending",UiLanguage.Get("SetUpChooseACacheSize"),UiLanguage.Get("SetUp"),true,false,false,false,UiLanguage.Get("DefaultDriverCopyCreated"),"",true,UiLanguage.Get("FirstLaunchChecked"),"",true,UiLanguage.Get("ChooseACacheSize"),UiLanguage.Get("OnlySizesSupportedByThisDriverAreShown"),false,3,true,false,false,false,false,false,"",MyGamesAction.ApplySize);
         if (i.LoadResult == MyGamesLoadResult.NormalDriverLoaded) return NormalDriver(i, false);
         if (i.LoadResult == MyGamesLoadResult.Checking)
-            return Make(i,"size-check-running","Checking cache size","Set up",true,false,false,false,"Default driver copy created","",true,"First launch checked","",true,"Checking what loaded…","Keep the game open while Arc Cache checks this cache size.",false,3,true,false,false,false,true,true,"Step 3 of 3 · Checking the loaded driver",MyGamesAction.None);
+            return Make(i,"size-check-running",UiLanguage.Get("CheckingCacheSize"),UiLanguage.Get("SetUp"),true,false,false,false,UiLanguage.Get("DefaultDriverCopyCreated"),"",true,UiLanguage.Get("FirstLaunchChecked"),"",true,UiLanguage.Get("CheckingWhatLoaded"),UiLanguage.Get("KeepTheGameOpenWhileArcCacheChecksDetail"),false,3,true,false,false,false,true,true,UiLanguage.Get("Step3Of3CheckingTheLoadedDriver"),MyGamesAction.None);
         if (i.LoadResult == MyGamesLoadResult.Failed)
-            return Make(i,"problem-check-failed","Needs attention","Needs attention",true,false,false,false,"Default driver copy created","",true,"First launch checked","",true,"Check could not finish","Close the game and launch again to check this size.",false,3,true,false,false,false,false,false,"",MyGamesAction.LaunchAgain,"Arc Cache could not confirm which driver loaded.");
+            return Make(i,"problem-check-failed",UiLanguage.Get("NeedsAttention"),UiLanguage.Get("NeedsAttention"),true,false,false,false,UiLanguage.Get("DefaultDriverCopyCreated"),"",true,UiLanguage.Get("FirstLaunchChecked"),"",true,UiLanguage.Get("CheckCouldNotFinish"),UiLanguage.Get("CloseTheGameAndLaunchAgainToCheck"),false,3,true,false,false,false,false,false,"",MyGamesAction.LaunchAgain,UiLanguage.Get("ArcCacheCouldNotConfirmWhichDriverLoaded"));
         if (i.LoadResult == MyGamesLoadResult.DriverCopyLoaded)
-            return Make(i,i.SizeVerified?"size-verified-after-close":"size-verified","Ready to play · " + i.CacheSize,"Ready",true,false,false,false,"Default driver copy created","",true,"First launch checked","",true,i.CacheSize + " driver copy loaded","Arc Cache saw this game's private driver path and matching file.",true,3,true,false,false,false,false,false,"",MyGamesAction.Launch);
-        return Make(i,"size-launch-waiting",i.CacheSize + " set · launch to check","Set up",true,false,false,false,"Default driver copy created","",true,"First launch checked","",true,"Launch once more to confirm","Start in DirectX 12 so Arc Cache can check this cache size.",false,3,true,false,false,true,false,false,"",MyGamesAction.Launch);
+            return Make(i,i.SizeVerified?"size-verified-after-close":"size-verified",UiLanguage.Get("ReadyToPlay") + i.CacheSize,"Ready",true,false,false,false,UiLanguage.Get("DefaultDriverCopyCreated"),"",true,UiLanguage.Get("FirstLaunchChecked"),"",true,i.CacheSize + " driver copy loaded",UiLanguage.Get("ArcCacheSawThisGameSPrivateDriver"),true,3,true,false,false,false,false,false,"",MyGamesAction.Launch);
+        return Make(i,"size-launch-waiting",i.CacheSize + " set · launch to check",UiLanguage.Get("SetUp"),true,false,false,false,UiLanguage.Get("DefaultDriverCopyCreated"),"",true,UiLanguage.Get("FirstLaunchChecked"),"",true,UiLanguage.Get("LaunchOnceMoreToConfirm"),UiLanguage.Get("StartInDirectx12SoArcCacheCan"),false,3,true,false,false,true,false,false,"",MyGamesAction.Launch);
     }
 
     // A size can only change while the game is closed (MatchedSet.Change checks this).
@@ -164,12 +164,12 @@ public static class MyGamesPageStates {
     public static MyGamesPageState WhileGameRunning(MyGamesPageState s) =>
         !s.ShowSizeChoices && s.AccentAction != MyGamesAction.ApplySize ? s :
         s with { ShowSizeChoices = false, ShowSizeApply = false, ShowStep3Launch = false, AccentAction = MyGamesAction.None, AccentButton = string.Empty,
-                 Warning = "The game is running. Close it to change the cache size." };
+                 Warning = UiLanguage.Get("TheGameIsRunningCloseItToChange") };
 
-    static MyGamesPageState NormalDriver(MyGamesPageInputs i, bool firstCheck) => Make(i,firstCheck?"problem-normal-driver":"problem-size-normal-driver","Needs attention","Needs attention",true,false,false,false,
-        "Default driver copy created","",true,firstCheck?"! Normal driver loaded":"First launch checked",firstCheck?"The game used the normal Intel driver, not its driver copy. Make sure the game starts in DirectX 12, then launch again.":"",!firstCheck,
-        firstCheck?"Waiting for step 2":"! Normal driver loaded",firstCheck?"":"The game used the normal driver instead of this game's driver copy. Make sure the game starts in DirectX 12, then launch again.",false,
-        firstCheck?2:3,false,false,false,false,false,false,"",MyGamesAction.LaunchAgain,"Make sure the game starts in DirectX 12, then launch again.");
+    static MyGamesPageState NormalDriver(MyGamesPageInputs i, bool firstCheck) => Make(i,firstCheck?"problem-normal-driver":"problem-size-normal-driver",UiLanguage.Get("NeedsAttention"),UiLanguage.Get("NeedsAttention"),true,false,false,false,
+        UiLanguage.Get("DefaultDriverCopyCreated"),"",true,firstCheck?"! Normal driver loaded":UiLanguage.Get("FirstLaunchChecked"),firstCheck?UiLanguage.Get("TheGameUsedTheNormalIntelDriverNot"):"",!firstCheck,
+        firstCheck?UiLanguage.Get("WaitingForStep2"):"! Normal driver loaded",firstCheck?"":UiLanguage.Get("TheGameUsedTheNormalDriverInsteadOf"),false,
+        firstCheck?2:3,false,false,false,false,false,false,"",MyGamesAction.LaunchAgain,UiLanguage.Get("MakeSureTheGameStartsInDirectx12"));
 
     public static IReadOnlyList<(string Key,string Name,MyGamesPageInputs Input,MyGamesAction Accent)> StateTable { get; } = [
         ("empty-library","empty library",new(HasGames:false,HasSelection:false),MyGamesAction.AddGame),

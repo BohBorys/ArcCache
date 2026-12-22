@@ -1,18 +1,17 @@
-﻿# Стан панелі ArcCache
+# ArcCache dashboard
 
-GameState є єдиним джерелом стану вибраної гри. Розмір кешу береться з
-відкритого файла. Завантажену версію підтверджує хеш модуля процесу.
+GameState owns the selected game state. The dashboard reads the file size
+and identifies the loaded driver by module path and on-disk hash.
 
-| Стан | Дані | Основна дія |
+| State | Display | Primary action |
 | --- | --- | --- |
-| Гру не налаштовано | Немає вимірів | Відкрити ArcCache |
-| Гру закрито | Розмір файла й налаштований ліміт | Відкрити ArcCache |
-| Гра працює | Зміна за сеанс, швидкість і завантажена копія | Відкрити ArcCache |
-| Файл невідомий | Приховано дії з кешем | Відкрити ArcCache |
-| Драйвер змінився | Приховано відновлення та підготовку | Відкрити ArcCache |
-| Виконується операція | Назва операції й причина очікування | Дії після завершення |
+| No configured game | No measurements | Open ArcCache |
+| Game closed | Size and configured limit | Open ArcCache |
+| Game running | Session growth, rate and loaded copy | Open ArcCache |
+| Unknown file | Hide cache actions | Open ArcCache |
+| Driver changed | Hide restore and preparation | Open ArcCache |
+| Busy | Operation and wait reason | Wait for completion |
 
-При переході через 90% показати одне сповіщення.
-Порівняння кадрів використовує два звіти PresentMon.
-Для 3 ГіБ потрібна перевірка копії драйвера. Підготовка обчислювальних
-шейдерів доступна лише для перевіреної копії V3 у PoE 2.
+Notify once when crossing 90%. Compare two PresentMon reports.
+The 3 GiB option requires a driver copy test. Offline compute preparation
+requires a verified V3 copy for Path of Exile 2.

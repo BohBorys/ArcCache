@@ -1,11 +1,12 @@
-# Моніторинг у головному вікні
-| Стан | Показники | Дія |
-|---|---|---|
-| Головна | Сума файлів Intel, пам’ять ПК, зміна від першого виміру | Оновити |
-| Гру не вибрано або налаштування недійсні | Картку приховано | Немає |
-| Немає доступного файла | Пояснення без застарілих значень | Немає |
-| Файл доступний | Розмір, частка ліміту, приріст, швидкість, графік | Немає |
-| Від 90% | Додаткове попередження на картці | Немає |
-| Підтверджено завантаження копії | Версія за хешем перевіреної копії | Немає |
+# Cache monitoring
 
-Зміна гри, файла, ліміту або стану запуску починає новий відлік.
+| State | Display | Action |
+| --- | --- | --- |
+| Home | Intel cache total, RAM usage and change since the first reading | Refresh |
+| Missing game or invalid setup | Hide the card | None |
+| Unavailable cache file | Explain why readings are unavailable | None |
+| Linked file | Size, percentage, growth, rate and history | None |
+| At least 90% full | Show a warning | None |
+| Verified driver copy | Identify the version by file hash | None |
+
+Changing the game, file, limit or running state resets the baseline.

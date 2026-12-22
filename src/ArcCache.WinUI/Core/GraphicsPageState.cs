@@ -52,27 +52,29 @@ public sealed record GraphicsPageState(
     string CacheSizes)
 {
     public bool ReadyForGames { get; init; }
+    public bool RestartRequired {get;init;}
+    bool RetryTest {get;init;}
 
     public string HomeTitle => CheckState switch
     {
-        GraphicsCheckState.NotRun or GraphicsCheckState.Running => "Checking your graphics…",
-        GraphicsCheckState.Failed => "Graphics check needs attention",
-        GraphicsCheckState.NoIntel => "No Intel graphics found",
-        _ => "Good to go"
+        GraphicsCheckState.NotRun or GraphicsCheckState.Running => UiLanguage.Get("CheckingYourGraphicsDetail"),
+        GraphicsCheckState.Failed => UiLanguage.Get("GraphicsCheckNeedsAttention"),
+        GraphicsCheckState.NoIntel => UiLanguage.Get("NoIntelGraphicsFound"),
+        _ => UiLanguage.Get("GoodToGo")
     };
 
-    public string HomeHeader => "Home"; // page titles match nav labels
+    public string HomeHeader => UiLanguage.Get("Home"); // page titles match nav labels
 
     public string AccentButton => PrimaryAction switch
     {
-        GraphicsPrimaryAction.CheckAgain when CurrentStep == GraphicsStep.Windows => "Check Windows setting again",
-        GraphicsPrimaryAction.CheckAgain => "Try again",
-        GraphicsPrimaryAction.EnableWindowsSetting => "Turn on game-specific settings",
-        GraphicsPrimaryAction.RestartAndCheck => "I restarted Windows — check again",
-        GraphicsPrimaryAction.TestDriverCopy when CheckState == GraphicsCheckState.Passed && Step3Result is "Test did not pass" or "Test stopped" => "Test again",
-        GraphicsPrimaryAction.TestDriverCopy => "Test driver copy",
-        GraphicsPrimaryAction.CheckSelectedChip => "Check this chip",
-        GraphicsPrimaryAction.ChooseGame => "Choose a game",
+        GraphicsPrimaryAction.CheckAgain when CurrentStep == GraphicsStep.Windows => UiLanguage.Get("CheckWindowsSettingAgain"),
+        GraphicsPrimaryAction.CheckAgain => UiLanguage.Get("TryAgain"),
+        GraphicsPrimaryAction.EnableWindowsSetting => UiLanguage.Get("TurnOnGamespecificSettings"),
+        GraphicsPrimaryAction.RestartAndCheck => UiLanguage.Get("IRestartedWindowsCheckAgain"),
+        GraphicsPrimaryAction.TestDriverCopy when CheckState == GraphicsCheckState.Passed && RetryTest => UiLanguage.Get("TestAgain"),
+        GraphicsPrimaryAction.TestDriverCopy => UiLanguage.Get("TestDriverCopy"),
+        GraphicsPrimaryAction.CheckSelectedChip => UiLanguage.Get("CheckThisChip"),
+        GraphicsPrimaryAction.ChooseGame => UiLanguage.Get("ChooseAGame"),
         _ => ""
     };
 
@@ -94,42 +96,42 @@ public sealed record GraphicsPageState(
         string chip = string.IsNullOrWhiteSpace(input.DriverVersion) ? input.ChipName : $"{input.ChipName} · Driver {input.DriverVersion}";
         string step1 = input.Check switch
         {
-            GraphicsCheckState.Running or GraphicsCheckState.NotRun => "Checking graphics chip…",
-            GraphicsCheckState.NoIntel => "No Intel graphics found",
-            GraphicsCheckState.Failed => "Graphics check could not finish",
-            GraphicsCheckState.Passed when input.Driver == GraphicsDriverState.Changed => "Driver changed · checking again",
-            GraphicsCheckState.Passed when chooseChip => "Multiple Intel graphics chips found",
-            GraphicsCheckState.Passed when input.Driver == GraphicsDriverState.Unknown => "Intel graphics chip found",
+            GraphicsCheckState.Running or GraphicsCheckState.NotRun => UiLanguage.Get("CheckingGraphicsChip"),
+            GraphicsCheckState.NoIntel => UiLanguage.Get("NoIntelGraphicsFound"),
+            GraphicsCheckState.Failed => UiLanguage.Get("GraphicsCheckCouldNotFinish"),
+            GraphicsCheckState.Passed when input.Driver == GraphicsDriverState.Changed => UiLanguage.Get("DriverChangedCheckingAgain"),
+            GraphicsCheckState.Passed when chooseChip => UiLanguage.Get("MultipleIntelGraphicsChipsFound"),
+            GraphicsCheckState.Passed when input.Driver == GraphicsDriverState.Unknown => UiLanguage.Get("IntelGraphicsChipFound"),
             GraphicsCheckState.Passed => chip,
-            _ => "Check your graphics chip"
+            _ => UiLanguage.Get("CheckYourGraphicsChip")
         };
         string step1Body = input.Check switch
         {
-            GraphicsCheckState.NoIntel => "Arc Cache needs an Intel Arc or Xe graphics chip to set up a driver copy.",
-            GraphicsCheckState.Failed => "The graphics check could not finish. Check that the Intel driver installation is complete, then try again.",
-            GraphicsCheckState.Passed when chooseChip => "Select the Intel graphics chip you want Arc Cache to check.",
-            GraphicsCheckState.Passed when input.Driver == GraphicsDriverState.Unknown => "Arc Cache found your chip and is checking whether this driver can be used.",
-            GraphicsCheckState.Passed when input.Driver == GraphicsDriverState.Changed => "The driver changed. Arc Cache is checking the new version now.",
+            GraphicsCheckState.NoIntel => UiLanguage.Get("ArcCacheNeedsAnIntelArcOrXe"),
+            GraphicsCheckState.Failed => UiLanguage.Get("TheGraphicsCheckCouldNotFinishCheckThat"),
+            GraphicsCheckState.Passed when chooseChip => UiLanguage.Get("SelectTheIntelGraphicsChipYouWantArc"),
+            GraphicsCheckState.Passed when input.Driver == GraphicsDriverState.Unknown => UiLanguage.Get("ArcCacheFoundYourChipAndIsChecking"),
+            GraphicsCheckState.Passed when input.Driver == GraphicsDriverState.Changed => UiLanguage.Get("TheDriverChangedArcCacheIsCheckingThe"),
             _ => ""
         };
 
         bool windowsKnown = input.Windows is GraphicsWindowsState.Off or GraphicsWindowsState.On or GraphicsWindowsState.RestartRequired;
-        string step2 = !step1Complete ? "Waiting for step 1" : input.Windows switch
+        string step2 = !step1Complete ? UiLanguage.Get("WaitingForStep1") : input.Windows switch
         {
-            GraphicsWindowsState.On => "On",
-            GraphicsWindowsState.Off => "Off",
-            GraphicsWindowsState.RestartRequired => "Restart required",
-            GraphicsWindowsState.Error => "Could not check setting",
-            _ => "Waiting for step 1"
+            GraphicsWindowsState.On => UiLanguage.Get("On"),
+            GraphicsWindowsState.Off => UiLanguage.Get("Off"),
+            GraphicsWindowsState.RestartRequired => UiLanguage.Get("RestartRequired"),
+            GraphicsWindowsState.Error => UiLanguage.Get("CouldNotCheckSetting"),
+            _ => UiLanguage.Get("WaitingForStep1")
         };
         string step2Body = input.Windows switch
         {
-            GraphicsWindowsState.Off when input.CopyTest == GraphicsCopyTestState.Passed => "Previous Windows setting restored. Turn this setting on to let a game use its driver copy.",
-            GraphicsWindowsState.Off => "Turn this Windows setting on to let a game use its driver copy.",
-            GraphicsWindowsState.RestartRequired => "Save your work, restart Windows, then return here to check again.",
-            GraphicsWindowsState.Error => "Restart Windows, then return here and try again.",
-            GraphicsWindowsState.Unknown when step1Complete => "Arc Cache is checking the Windows setting.",
-            GraphicsWindowsState.On when step1Complete => "Windows lets each set-up game load the driver copy in its own folder.",
+            GraphicsWindowsState.Off when input.CopyTest == GraphicsCopyTestState.Passed => UiLanguage.Get("PreviousWindowsSettingRestoredTurnThisSettingOn"),
+            GraphicsWindowsState.Off => UiLanguage.Get("TurnThisWindowsSettingOnToLetA"),
+            GraphicsWindowsState.RestartRequired => UiLanguage.Get("SaveYourWorkRestartWindowsThenReturnHere"),
+            GraphicsWindowsState.Error => UiLanguage.Get("RestartWindowsThenReturnHereAndTryAgain"),
+            GraphicsWindowsState.Unknown when step1Complete => UiLanguage.Get("ArcCacheIsCheckingTheWindowsSetting"),
+            GraphicsWindowsState.On when step1Complete => UiLanguage.Get("WindowsLetsEachSetUpGameLoadThe"),
             _ => ""
         };
 
@@ -139,60 +141,60 @@ public sealed record GraphicsPageState(
         bool updateDriverLink = false;
         if (!step1Complete)
         {
-            step3 = "Waiting for step 1";
+            step3 = UiLanguage.Get("WaitingForStep1");
             step3Body = "";
         }
         else if (!step2Complete)
         {
-            step3 = "Waiting for step 2";
+            step3 = UiLanguage.Get("WaitingForStep2");
             step3Body = "";
         }
         else if (exactDriver)
         {
-            step3 = "This driver is on the checked list";
+            step3 = UiLanguage.Get("ThisDriverIsOnTheCheckedList");
             step3Body = "";
         }
         else if (input.Driver == GraphicsDriverState.Unsupported)
         {
-            step3 = "This driver file cannot be tested safely";
-            step3Body = "Arc Cache does not have a safe test for this Intel driver yet. Update the Intel graphics driver, then check again.";
+            step3 = UiLanguage.Get("ThisDriverFileCannotBeTestedSafely");
+            step3Body = UiLanguage.Get("ArcCacheDoesNotHaveASafeTest");
             updateDriverLink = true;
         }
         else if (input.CopyTest == GraphicsCopyTestState.Running)
         {
-            step3 = "Testing driver copy…";
-            step3Body = "Your installed driver and game files are unchanged.";
+            step3 = UiLanguage.Get("TestingDriverCopy");
+            step3Body = UiLanguage.Get("YourInstalledDriverAndGameFilesAreUnchanged");
             showStop = true;
         }
         else if (input.CopyTest == GraphicsCopyTestState.Passed && !input.ControlCopyPassed)
         {
-            step3 = "Default driver copy needs its test";
-            step3Body = "Arc Cache checks the unchanged Default copy before it can use any tested cache size.";
+            step3 = UiLanguage.Get("DefaultDriverCopyNeedsItsTest");
+            step3Body = UiLanguage.Get("ArcCacheChecksTheUnchangedDefaultCopyBefore");
         }
         else if (input.CopyTest == GraphicsCopyTestState.Passed)
         {
-            step3 = "Test passed · " + input.AvailableSizes;
+            step3 = UiLanguage.Get("TestPassed") + input.AvailableSizes;
             step3Body = "";
         }
         else if (input.CopyTest == GraphicsCopyTestState.Failed)
         {
-            step3 = "Test did not pass";
-            step3Body = "Arc Cache could not verify the driver copy. Test again or use the default settings.";
+            step3 = UiLanguage.Get("TestDidNotPass");
+            step3Body = UiLanguage.Get("ArcCacheCouldNotVerifyTheDriverCopy");
         }
         else if (input.CopyTest == GraphicsCopyTestState.Stopped)
         {
-            step3 = "Test stopped";
-            step3Body = "No game files were changed. You can test again.";
+            step3 = UiLanguage.Get("TestStopped");
+            step3Body = UiLanguage.Get("NoGameFilesWereChangedYouCanTest");
         }
         else if (input.CopyTest == GraphicsCopyTestState.Stale)
         {
-            step3 = "Driver changed · test again";
-            step3Body = "A new driver was detected. Test this copy before using it for a game.";
+            step3 = UiLanguage.Get("DriverChangedTestAgain");
+            step3Body = UiLanguage.Get("ANewDriverWasDetectedTestThisCopy");
         }
         else
         {
-            step3 = "This driver version needs a test";
-            step3Body = "The test checks a temporary driver copy; your installed driver is not replaced.";
+            step3 = UiLanguage.Get("ThisDriverVersionNeedsATest");
+            step3Body = UiLanguage.Get("TheTestChecksATemporaryDriverCopyYour");
         }
 
         GraphicsStep current;
@@ -224,8 +226,8 @@ public sealed record GraphicsPageState(
             current = GraphicsStep.Ready;
             action = GraphicsPrimaryAction.ChooseGame;
             showAgain = true;
-            finish = "Ready. Choose a game.";
-            if (testPassed) warning = "Not pre-reviewed by Arc Cache · passed its test on this PC";
+            finish = UiLanguage.Get("ReadyChooseAGame");
+            if (testPassed) warning = UiLanguage.Get("NotPreReviewedByArcCachePassedIts");
         }
         else if (input.Driver == GraphicsDriverState.Unsupported)
         {
@@ -238,7 +240,7 @@ public sealed record GraphicsPageState(
             current = GraphicsStep.DriverCopy;
             action = input.CopyTest == GraphicsCopyTestState.Running ? GraphicsPrimaryAction.None : GraphicsPrimaryAction.TestDriverCopy;
             showAgain = true;
-            if (showAmber) warning = "Not pre-reviewed by Arc Cache · test the driver copy first";
+            if (showAmber) warning = UiLanguage.Get("NotPreReviewedByArcCacheTestThe");
         }
 
         if (!step2Complete && current is GraphicsStep.DriverCopy or GraphicsStep.Ready or GraphicsStep.Blocked)
@@ -266,7 +268,7 @@ public sealed record GraphicsPageState(
             updateDriverLink,
             chooseChip,
             Math.Clamp(input.CopyTestProgress, 0, 100),
-            string.IsNullOrWhiteSpace(input.CopyTestStage) ? "Checking the driver copy" : input.CopyTestStage,
+            string.IsNullOrWhiteSpace(input.CopyTestStage) ? UiLanguage.Get("CheckingTheDriverCopy") : input.CopyTestStage,
             step1,
             step1Body,
             step2,
@@ -279,6 +281,8 @@ public sealed record GraphicsPageState(
         {
             // Entering My games depends on the unchanged 512 MiB control, not
             // whichever larger size is currently selected for the next test.
+            RestartRequired = input.Windows == GraphicsWindowsState.RestartRequired && !step2Complete && step1Complete,
+            RetryTest = input.CopyTest is GraphicsCopyTestState.Failed or GraphicsCopyTestState.Stopped,
             ReadyForGames = step2Complete && (exactDriver || input.ControlCopyPassed)
         };
     }

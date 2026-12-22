@@ -2,6 +2,29 @@
 using System.Text.Json;
 
 int passed=0;
+Test("Language packs: English first, saved choice, discovery and fallback",()=>{
+    string root=Path.Combine(Path.GetTempPath(),"ArcLanguages-"+Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(root);
+    var previous=System.Globalization.CultureInfo.CurrentUICulture;
+    try{
+        System.Globalization.CultureInfo.CurrentUICulture=new("uk-UA");
+        var packs=Path.Combine(AppContext.BaseDirectory,"Languages");
+        foreach(var file in Directory.GetFiles(packs,"*.json"))File.Copy(file,Path.Combine(root,Path.GetFileName(file)));
+        File.WriteAllText(Path.Combine(root,"extra.json"),JsonSerializer.Serialize(new {Name="Extra",Culture="fr-FR",Strings=new {Home="Accueil"}}));
+        File.WriteAllText(Path.Combine(root,"invalid.json"),"{");
+        var first=new LanguageCatalog(root,root);
+        Check(first.Active.Code=="en"&&first.Get("Home")=="Home","First launch must use English");
+        var uk=first.Packs.Single(x=>x.Code=="uk");
+        Check(first.Active.Strings.Keys.ToHashSet().SetEquals(uk.Strings.Keys),"Mismatched keys");
+        Check(first.Save(uk)&&new LanguageCatalog(root,root).Get("Home")=="Головна","Selection not persisted");
+        Check(first.Save(first.Packs.Single(x=>x.Code=="extra")),"Extra pack");
+        var extra=new LanguageCatalog(root,root);
+        Check(extra.Get("Home")=="Accueil"&&extra.Get("Language")=="Language","Fallback failed");
+        File.Delete(Path.Combine(root,"extra.json"));
+        Check(new LanguageCatalog(root,root).Active.Code=="en","Missing language");
+    }finally{System.Globalization.CultureInfo.CurrentUICulture=previous;Directory.Delete(root,true);}
+});
+if(args.Contains("--language-only"))return;
 Test("Cache trend: rate, threshold, reset and rolling window",()=>{
  var trend=new CacheTrend();
  const long unit=1048576;

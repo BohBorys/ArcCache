@@ -23,7 +23,7 @@ public partial class MainWindow {
             trend.Reset();reading=null;
             TrendBody.Visibility=Visibility.Collapsed;
             TrendSize.Text="";
-            TrendDriver.Text=link is null?"Запустіть гру з відкритою сторінкою, щоб визначити файл кешу.":"Файл кешу тимчасово недоступний.";
+            TrendDriver.Text=link is null?UiLanguage.Get("LinkGame"):UiLanguage.Get("Unavailable");
             return;
         }
         bool running=string.Equals(observedRunningExe,exe,StringComparison.OrdinalIgnoreCase);
@@ -32,17 +32,17 @@ public partial class MainWindow {
         string version=hash?.ToUpperInvariant() switch {
             "59A111738AD3E87E798C650BB3B4AC525112447C9CFAEADD9AD08F9F25BAD155"=>"V2",
             "89DB3D0E024421C9A044916FDF487FBC51B3781E7DDE6C3E348993794E46F3C0"=>"V3",
-            "372AB85688FBEA462A4EC9C2CAB82B3DB846E3F9180DF2608AEF71540EE293DE"=>"3 ГіБ · тестова",
-            _=>"копію драйвера"
+            "372AB85688FBEA462A4EC9C2CAB82B3DB846E3F9180DF2608AEF71540EE293DE"=>UiLanguage.Get("Test3"),
+            _=>UiLanguage.Get("CopyName")
         };
-        TrendDriver.Text=loaded?$"Завантажено {version} · файл на диску": "Ліміт за налаштуваннями гри · файл на диску";
+        TrendDriver.Text=loaded?UiLanguage.Format("CopyLoaded",version):UiLanguage.Get("ConfiguredLimit");
         var r=reading=trend.Sample($"{exe}|{link.File}|{running}",receipt.MiB,bytes,Environment.TickCount64/1000d);
         TrendBody.Visibility=Visibility.Visible;
-        TrendSize.Text=$"{bytes/1048576d:N1} / {receipt.MiB:N0} МіБ  ·  {r.Percent:F1}%";
+        TrendSize.Text=UiLanguage.Format("Capacity",bytes/1048576d,receipt.MiB,r.Percent);
         TrendBar.Value=Math.Min(100,r.Percent);
         TrendWarning.Visibility=r.High?Visibility.Visible:Visibility.Collapsed;
-        var rate=r.Rate is double v?$"{v:F2} МіБ/хв":"Вимірюємо швидкість…";
-        TrendStats.Text=$"{(running?"За час спостереження в грі":"Від початку вимірювання")}  {r.Growth/1048576d:+0.00;-0.00;0} МіБ    ·    {rate}";
+        var rate=r.Rate is double v?UiLanguage.Format("Speed",v):UiLanguage.Get("Measuring");
+        TrendStats.Text=UiLanguage.Format("Growth",UiLanguage.Get(running?"Session":"Baseline"),r.Growth/1048576d,rate);
         DrawTrend();
     }
     void ResizeTrend(object sender,SizeChangedEventArgs e)=>DrawTrend();
@@ -58,6 +58,6 @@ public partial class MainWindow {
             points.Add(new Windows.Foundation.Point(x,y));
         }
         TrendLine.Points=points;
-        TrendRange.Text=span<1?"Збираємо дані · оновлення кожні 3 с":$"Останні {TimeSpan.FromSeconds(span):mm\\:ss}    ·    {low/1048576d:N2} – {high/1048576d:N2} МіБ";
+        TrendRange.Text=span<1?UiLanguage.Get("Gathering"):UiLanguage.Format("Range",TimeSpan.FromSeconds(span).ToString(@"mm\:ss"),low/1048576d,high/1048576d);
     }
 }
