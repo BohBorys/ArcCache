@@ -73,8 +73,9 @@ public static class ScsPresentation {
         return new TimeSpan(h,m,sec);
     }
 
-    public static string Size(long bytes)=>bytes>=1L<<30?UiLanguage.Format("SizeGb",(bytes/(double)(1L<<30)).ToString("0.0",CultureInfo.InvariantCulture)):UiLanguage.Format("SizeMb",(bytes/(double)(1L<<20)).ToString("0",CultureInfo.InvariantCulture));
-    public static string Duration(TimeSpan t)=>t.TotalMinutes<1?UiLanguage.Get("Under1Min"):t.TotalHours<1?$"{(int)Math.Round(t.TotalMinutes)} min":$"{(int)t.TotalHours} h"+(t.Minutes>0?$" {t.Minutes} min":"");
+    public static string Size(long bytes)=>bytes>=1L<<30?UiLanguage.Format("SizeGb",UiLanguage.Number(bytes/(double)(1L<<30),"0.0")):UiLanguage.Format("SizeMb",UiLanguage.Number(bytes/(double)(1L<<20),"0"));
+    public static string Duration(TimeSpan t)=>t.TotalMinutes<1?UiLanguage.Get("Under1Min"):t.TotalHours<1?UiLanguage.Format("DurationMinutes",(int)Math.Round(t.TotalMinutes)):
+        t.Minutes>0?UiLanguage.Format("DurationHoursMinutes",(int)t.TotalHours,t.Minutes):UiLanguage.Format("DurationHours",(int)t.TotalHours);
     static string Clock(TimeSpan t)=>t.TotalHours>=1?t.ToString(@"h\:mm\:ss",CultureInfo.InvariantCulture):t.ToString(@"m\:ss",CultureInfo.InvariantCulture);
 
     public static string StatusName(string status)=>status switch{
@@ -115,7 +116,7 @@ public static class ScsPresentation {
         if(v.Footer.Length>0)lines.Add(v.Footer);
         return lines;
     }
-    static string N(long? n)=>(n??0).ToString("N0",CultureInfo.InvariantCulture);
+    static string N(long? n)=>UiLanguage.Number(n??0,"N0");
     static string Sentence(string text)=>text.Length==0?text:char.ToUpperInvariant(text[0])+text[1..]+(text.EndsWith('.')?"":".");
 
     static int Step(string stage)=>stage switch{"Indexing"=>1,"Planning"=>2,"Materializing"=>3,"Warming"=>4,_=>0};

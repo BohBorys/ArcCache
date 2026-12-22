@@ -945,10 +945,10 @@ public partial class MainWindow : Window {
         var locked=trialLimitCapabilities.Values.Where(c=>c.MiB>512&&!c.Buildable).OrderBy(c=>c.MiB).ToArray();
         TrialSizeReason.Text=locked.Length==0?string.Empty:UiLanguage.Get("LockedSizes")+string.Join(", ",locked.Select(c=>SetupPresentation.Limit(c.MiB)))+". "+(locked.Select(c=>c.Evidence).FirstOrDefault(e=>!string.IsNullOrWhiteSpace(e))??UiLanguage.Get("ThisDriverFileCouldNotBeIdentifiedSafely"));
         TrialSizeReason.Visibility=locked.Length==0?Visibility.Collapsed:Visibility.Visible;
-        if(selectedMiB>=4096){if(installedRamBytes==0)installedRamBytes=ReadInstalledRam();string memoryLine=installedRamBytes==0?UiLanguage.Get("InstalledMemoryCouldNotBeRead"):UiLanguage.Get("ThisPCHas")+(installedRamBytes/1073741824.0).ToString("0.#",System.Globalization.CultureInfo.InvariantCulture)+UiLanguage.Get("GBInstalled");TrialRamWarning.Text=selectedMiB>=8192?UiLanguage.Format("ExperimentalThisDriverCopyLoadsButIts",selectedMiB/1024,memoryLine):UiLanguage.Get("ExperimentalThisDriverCopyLoadsButIts2");TrialRamWarning.Visibility=Visibility.Visible;return;}
+        if(selectedMiB>=4096){if(installedRamBytes==0)installedRamBytes=ReadInstalledRam();string memoryLine=installedRamBytes==0?UiLanguage.Get("InstalledMemoryCouldNotBeRead"):UiLanguage.Get("ThisPCHas")+UiLanguage.Number(installedRamBytes/1073741824.0,"0.#")+UiLanguage.Get("GBInstalled");TrialRamWarning.Text=selectedMiB>=8192?UiLanguage.Format("ExperimentalThisDriverCopyLoadsButIts",selectedMiB/1024,memoryLine):UiLanguage.Get("ExperimentalThisDriverCopyLoadsButIts2");TrialRamWarning.Visibility=Visibility.Visible;return;}
         if(selectedMiB<8192){TrialRamWarning.Text=string.Empty;TrialRamWarning.Visibility=Visibility.Collapsed;return;}
         if(installedRamBytes==0)installedRamBytes=ReadInstalledRam();
-        string installed=installedRamBytes==0?UiLanguage.Get("InstalledMemoryCouldNotBeRead"):UiLanguage.Get("ThisPCHas")+(installedRamBytes/1073741824.0).ToString("0.#",System.Globalization.CultureInfo.InvariantCulture)+UiLanguage.Get("GBInstalled");
+        string installed=installedRamBytes==0?UiLanguage.Get("InstalledMemoryCouldNotBeRead"):UiLanguage.Get("ThisPCHas")+UiLanguage.Number(installedRamBytes/1073741824.0,"0.#")+UiLanguage.Get("GBInstalled");
         TrialRamWarning.Text=UiLanguage.Format("HighlyExperimentalThisPathMayUseUpToGBOf",selectedMiB/1024,installed);
         TrialRamWarning.Visibility=Visibility.Visible;
     }
@@ -1023,7 +1023,7 @@ public partial class MainWindow : Window {
         if(PreviewOnlyFeedback())return;
         if(busy||!trialEligible||TrialFile.SelectedItem is not TrialFileChoice file)return;
         string selectedDriverFile=file.File;
-        int requestedSize=SelectedTrialMiB;string sizeName=SetupPresentation.Limit(requestedSize);string ramWarning=requestedSize>=8192?UiLanguage.Get("ThisSettingCanUseUpToAbout")+(requestedSize/1024)+UiLanguage.Get("GBOfSystemRAMYourPCHas")+(ReadInstalledRam()/1073741824.0).ToString("0.#",System.Globalization.CultureInfo.CurrentCulture)+UiLanguage.Get("GBInstalled"):"";
+        int requestedSize=SelectedTrialMiB;string sizeName=SetupPresentation.Limit(requestedSize);string ramWarning=requestedSize>=8192?UiLanguage.Get("ThisSettingCanUseUpToAbout")+(requestedSize/1024)+UiLanguage.Get("GBOfSystemRAMYourPCHas")+UiLanguage.Number(ReadInstalledRam()/1073741824.0,"0.#")+UiLanguage.Get("GBInstalled"):"";
         if(!await Confirm(UiLanguage.Get("TestADriverCopy"),UiLanguage.Get("ArcCacheWillBackUpTheOriginalDriverAnd")+sizeName+UiLanguage.Get("CopyItAlsoChecksTheUnchangedDefaultCopy")+ramWarning,UiLanguage.Get("TestDriverCopy")))return;
         TrialLog.Text="";TrialProgress.Value=0;TrialProgress.Visibility=Visibility.Visible;TrialProgress.IsIndeterminate=true;trialProgressPercent=0;trialProgressStage=UiLanguage.Get("PreparingTheDriverCopy");graphicsCopyTestState=GraphicsCopyTestState.Running;TrialStage.Text=UiLanguage.Get("Step1Of3PreparingTheDriverCopy0");TrialSummary.Text="";driverTrialCancellation=new CancellationTokenSource();RenderGraphicsPage();
         await Run(UiLanguage.Get("TestingDriverCopy"),async()=>{
@@ -1469,7 +1469,7 @@ bool checking=pageState.CheckState is GraphicsCheckState.NotRun or GraphicsCheck
         });
         RenderScsRecorder();
     }
-    static string Size(long bytes)=>bytes>=1L<<30?UiLanguage.Format("SizeGb",(bytes/(double)(1L<<30)).ToString("0.00",System.Globalization.CultureInfo.InvariantCulture)):UiLanguage.Format("SizeMb",(bytes/(double)(1L<<20)).ToString("0",System.Globalization.CultureInfo.InvariantCulture));
+    static string Size(long bytes)=>bytes>=1L<<30?UiLanguage.Format("SizeGb",UiLanguage.Number(bytes/(double)(1L<<30),"0.00")):UiLanguage.Format("SizeMb",UiLanguage.Number(bytes/(double)(1L<<20),"0"));
     void ShowScsOptions(){
         if(scs==null)return;scsOptionsLoading=true;
         try{

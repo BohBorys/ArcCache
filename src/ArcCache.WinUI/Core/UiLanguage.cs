@@ -57,4 +57,6 @@ public static class UiLanguage {
     public static void Initialize(string root)=>catalog=new(DirectoryPath,root);
     public static string Get(string key)=>Catalog.Get(key);
     public static string Format(string key,params object[] values)=>Catalog.Format(key,values);
+    /// <summary>A number written with the decimal separator of the chosen interface language.</summary>
+    public static string Number(double value,string format)=>value.ToString(format,CultureInfo.GetCultureInfo(Catalog.Active.Culture));
 }

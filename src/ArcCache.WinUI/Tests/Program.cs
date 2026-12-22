@@ -24,6 +24,26 @@ Test("Language packs: English first, saved choice, discovery and fallback",()=>{
         Check(new LanguageCatalog(root,root).Active.Code=="en","Missing language");
     }finally{System.Globalization.CultureInfo.CurrentUICulture=previous;Directory.Delete(root,true);}
 });
+Test("Language packs: placeholders, edge spaces and units match English",()=>{
+    var packs=new LanguageCatalog(Path.Combine(AppContext.BaseDirectory,"Languages")).Packs;
+    var english=packs.Single(x=>x.Code=="en").Strings;
+    // Code joins some strings, so a translation keeps the English spaces and line breaks at both ends.
+    static string Edges(string s)=>s[..(s.Length-s.TrimStart().Length)]+"|"+s[s.TrimEnd().Length..];
+    static string Holes(string s)=>string.Join(",",System.Text.RegularExpressions.Regex.Matches(s,@"\{\d+[^}]*\}").Select(m=>m.Value).Distinct().Order(StringComparer.Ordinal));
+    // English plural suffix placeholders that a translation words its way around.
+    string[] mayDropHoles=["ArcCacheCanRemoveOldDriverTestFolderAnd","FolderSkippedBecauseItsOwnershipCouldNot","RemovedFolderFreedGB","DriverTestUseGBIn","NotYetStillUseADriverCopyChooseUse"];
+    var wrong=new List<string>();
+    foreach(var pack in packs.Where(x=>x.Code!="en"))
+    foreach(var (key,text) in pack.Strings){
+        if(!english.TryGetValue(key,out var source)){wrong.Add(pack.Code+" "+key+": not in English");continue;}
+        if(Edges(text)!=Edges(source))wrong.Add(pack.Code+" "+key+": edge spaces");
+        bool holes=mayDropHoles.Contains(key)?Holes(text).Split(',').All(h=>Holes(source).Split(',').Contains(h)):Holes(text)==Holes(source);
+        if(!holes)wrong.Add(pack.Code+" "+key+": placeholders "+Holes(source)+" / "+Holes(text));
+        // Sizes are binary everywhere, so Ukrainian says ГіБ and МіБ.
+        if(pack.Code=="uk"&&(text.Contains("ГБ")||text.Contains("МБ")))wrong.Add("uk "+key+": use ГіБ or МіБ");
+    }
+    Check(wrong.Count==0,string.Join("\n",wrong));
+});
 if(args.Contains("--language-only"))return;
 Test("Cache trend: rate, threshold, reset and rolling window",()=>{
  var trend=new CacheTrend();
