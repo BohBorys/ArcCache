@@ -1,4 +1,4 @@
-﻿using System;using System.IO;using System.Linq;using System.Collections.Generic;using System.Diagnostics;using System.Web.Script.Serialization;
+using System;using System.IO;using System.Linq;using System.Collections.Generic;using System.Diagnostics;using System.Web.Script.Serialization;
 namespace ArcCap {
 public sealed class DriverTrialInspection {
  public bool Eligible;
@@ -16,7 +16,7 @@ public static class DriverTrial {
  public static string ObservedCacheWrites(string output){var paths=System.Text.RegularExpressions.Regex.Matches(output??"",@"(?im)^CacheFileWritten:\s*(.+?)\s*$").Cast<System.Text.RegularExpressions.Match>().Select(m=>m.Groups[1].Value.Trim()).Where(p=>p.Length>0&&p.IndexOf('|')<0).Distinct(StringComparer.OrdinalIgnoreCase).Take(16).ToArray();return paths.Length==0?null:String.Join("|",paths);}
  public static string SingleObservedCacheWrite(string output){var paths=System.Text.RegularExpressions.Regex.Matches(output??"",@"(?im)^CacheFileWritten:\s*(.+?)\s*$").Cast<System.Text.RegularExpressions.Match>().Select(m=>m.Groups[1].Value.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();return paths.Length==1?paths[0]:null;}
  internal static bool IgnorableReceiptFailure(Exception error){return error is IOException||error is InvalidDataException||error is InvalidOperationException||error is ArgumentException||error is KeyNotFoundException;}
- internal static bool RequiresChangeJournal(int beforeMiB,int afterMiB){return beforeMiB>=4096||afterMiB>=4096;}
+ internal static bool RequiresChangeJournal(int beforeMiB,int afterMiB){return beforeMiB>=3072||afterMiB>=3072;}
  public static Action<int,string> Progress;
  static void Report(int value,string text){if(Progress!=null)Progress(value,text);}
  // Pattern-based output is an unreviewed test artifact, never a supported game definition.
@@ -35,7 +35,7 @@ public static class DriverTrial {
   var package=DriverCatalog.Selected();Require(package!=null&&package.Folder.Equals(Path.GetDirectoryName(full),StringComparison.OrdinalIgnoreCase),"This file must belong to the selected active Intel graphics package.");
   var review=DriverCatalog.Review(full,true);bool eligible=review.CandidateCount==1&&review.Signature!=null&&review.Signature.StartsWith("Valid");
   var buildable=new Dictionary<string,bool>(StringComparer.Ordinal);var reasons=new Dictionary<string,string>(StringComparer.Ordinal);byte[] image=File.ReadAllBytes(full);
-  foreach(int mib in new[]{512,1024,2048,4096,8192,16384}){string key=mib.ToString(System.Globalization.CultureInfo.InvariantCulture);if(mib==512){buildable[key]=eligible;continue;}var plan=GenericCachePatch.Discover(image,name,mib);buildable[key]=eligible&&plan.CanBuild;reasons[key]=plan.Reason;}
+  foreach(int mib in new[]{512,1024,2048,3072,4096,8192,16384}){string key=mib.ToString(System.Globalization.CultureInfo.InvariantCulture);if(mib==512){buildable[key]=eligible;continue;}var plan=GenericCachePatch.Discover(image,name,mib);buildable[key]=eligible&&plan.CanBuild;reasons[key]=plan.Reason;}
   return new DriverTrialInspection{Eligible=eligible,File=full,Driver=name,Hash=review.Hash,Version=review.Version,CandidateCount=review.CandidateCount,Signature=review.Signature,Buildable=buildable,Reasons=reasons,Message=eligible?"This file has one recognised cache setting. Each size remains locked until its own isolated test passes.":"No safe test can be offered: one matching instruction sequence and a trusted original file are required."};
  }
  public static void RequireReady(){Require(!IsolationControl.Administrator,"Run Arc Cache normally for this test, not as administrator.");Require(WindowsProbeReady(),"Open Graphics, enable game-specific settings, and restart Windows before running this separate test.");}
@@ -154,9 +154,10 @@ public static class DriverTrial {
   }return null;
  }
  public static Dictionary<string,object> VerifySuccessful(string receipt,string probe,bool full){
-  var patched=Saved(receipt);int testedMiB=Convert.ToInt32(patched["MiB"]);Require(new[]{512,1024,2048,4096,8192,16384}.Contains(testedMiB),"Unsupported size in test receipt.");var selected=DriverCatalog.Selected();Require(selected!=null&&(string)patched["AdapterId"]==selected.Id&&(string)patched["SourceIdentity"]==DriverCatalog.Identity(selected),"The driver changed after this test. Run a new graphics test first.");
+  var patched=Saved(receipt);int testedMiB=Convert.ToInt32(patched["MiB"]);Require(new[]{512,1024,2048,3072,4096,8192,16384}.Contains(testedMiB),"Unsupported size in test receipt.");var selected=DriverCatalog.Selected();Require(selected!=null&&(string)patched["AdapterId"]==selected.Id&&(string)patched["SourceIdentity"]==DriverCatalog.Identity(selected),"The driver changed after this test. Run a new graphics test first.");
   Dictionary<string,object> control=null;if(testedMiB!=512){foreach(string folder in Directory.EnumerateDirectories(TrialRoot).Take(200)){var r=ReadCandidate(Path.Combine(folder,"experiment.json"));if(r!=null&&Convert.ToInt32(r["MiB"])==512&&SameSource(r,patched)){control=r;break;}}Require(control!=null,"The successful unchanged control is missing. Run the graphics check again.");}
   foreach(var r in control==null?new[]{patched}:new[]{control,patched}){
+   if(Convert.ToInt32(r["MiB"])==3072) Require((string)r["Driver"]==Xe1Patch.FileName && (string)r["OriginalHash"]==Xe1Patch.Original9261 && (string)r["PatchedHash"]==Xe1Patch.ThreeGiB9261,"Test the 3 GiB Xe1 copy first.");
    if(String.Equals((string)r["Driver"],Xe1Patch.FileName,StringComparison.OrdinalIgnoreCase) && Convert.ToInt32(r["MiB"])==4096)
     Require(r.ContainsKey("OriginalHash") && r.ContainsKey("PatchedHash") && (string)r["OriginalHash"]==Xe1Patch.Original9261 && (string)r["PatchedHash"]==Xe1Patch.FourGiB9261,"Run the graphics check again for the Xe1 4 GiB driver copy.");
    if(String.Equals((string)r["Driver"],Xe1Patch.FileName,StringComparison.OrdinalIgnoreCase) && Convert.ToInt32(r["MiB"])==2048)

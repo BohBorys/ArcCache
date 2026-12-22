@@ -76,6 +76,15 @@ class Xe1TwoGiBTests {
         var four=DriverTrial.Patch(original,4096,Xe1Patch.FileName);
         Check(Engine.Hash(four)==Xe1Patch.FourGiB9261,"V3 stress-tested image");
         var target=Run(original,0xcc);
+        var three=DriverTrial.Patch(original,3072,Xe1Patch.FileName);
+        Check(Engine.Hash(three)==Xe1Patch.ThreeGiB9261,"3 GiB pinned output");
+        BitConverter.GetBytes(0xc0000000UL).CopyTo(target,16);
+        Check(Run(three,0xcc).SequenceEqual(target),"3 GiB and 4 GiB budget");
+        Check(!GenericCachePatch.Discover(three,Xe1Patch.FileName,3072).CanBuild,"3 GiB double patch blocked");
+        foreach(int offset in new[]{0x16C60D,0x27B599,0x4FCB12})
+            Check(BitConverter.ToUInt32(three,offset+1)==0xc0000000U &&
+                  BitConverter.ToUInt32(three,offset+12)==0x40000000U &&
+                  three[offset+19]==original[offset+13],"3 GiB inline budget "+offset.ToString("X"));
         BitConverter.GetBytes(0xffffffffUL).CopyTo(target,16);
         Check(Run(four,0xcc).SequenceEqual(target),"4 GiB minus one byte, other fields unchanged");
         Check(!GenericCachePatch.Discover(four,Xe1Patch.FileName,4096).CanBuild,"V3 double patch blocked");

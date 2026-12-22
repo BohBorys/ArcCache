@@ -65,12 +65,12 @@
             </StackPanel>
             <Border Style="{StaticResource Card}" Padding="16">
               <StackPanel Spacing="8">
-                <Grid><TextBlock Text="Cache and memory" FontSize="18" FontWeight="SemiBold" /><Button Content="Refresh" Click="RefreshGraphicsStats" HorizontalAlignment="Right" /></Grid>
+                <Grid><TextBlock Text="Кеш і пам’ять" FontSize="18" FontWeight="SemiBold" /><Button Content="Оновити" Click="RefreshGraphicsStats" HorizontalAlignment="Right" /></Grid>
                 <Grid ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                  <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="8" Padding="12"><StackPanel Spacing="4"><TextBlock Text="PC memory used" FontSize="12" Style="{StaticResource Muted}" /><TextBlock x:Name="GraphicsRam" Text="Not checked yet" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" /></StackPanel></Border>
-                  <Border Grid.Column="1" Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="8" Padding="12"><StackPanel Spacing="4"><TextBlock Text="Intel cache on disk" FontSize="12" Style="{StaticResource Muted}" /><TextBlock x:Name="GraphicsCache" Text="Not checked yet" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" /></StackPanel></Border>
+                  <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="8" Padding="12"><StackPanel Spacing="4"><TextBlock Text="Використано оперативної пам’яті" FontSize="12" Style="{StaticResource Muted}" /><TextBlock x:Name="GraphicsRam" Text="Not checked yet" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" /></StackPanel></Border>
+                  <Border Grid.Column="1" Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="8" Padding="12"><StackPanel Spacing="4"><TextBlock Text="Кеш Intel на диску" FontSize="12" Style="{StaticResource Muted}" /><TextBlock x:Name="GraphicsCache" Text="Not checked yet" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" /></StackPanel></Border>
                 </Grid>
-                <TextBlock x:Name="GraphicsStatsStatus" Text="Shared by all games" TextWrapping="Wrap" Style="{StaticResource Muted}" />
+                <TextBlock x:Name="GraphicsStatsStatus" Text="Усі ігри" TextWrapping="Wrap" Style="{StaticResource Muted}" />
               </StackPanel>
             </Border>
           </StackPanel></Grid>
@@ -94,6 +94,28 @@
             </Grid>
             <ScrollViewer Grid.Column="1" Width="720" HorizontalAlignment="Left" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="Details" Spacing="12" Width="720" MaxWidth="720" HorizontalAlignment="Stretch">
               <Border x:Name="GameHeaderCard" Style="{StaticResource Card}" Padding="16"><Grid ColumnSpacing="16"><Grid.ColumnDefinitions><ColumnDefinition Width="76" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions><Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="9" Height="96"><Grid><FontIcon x:Name="GamePlaceholder" Glyph="&#xE7FC;" FontSize="34" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" /><Image x:Name="GameArtwork" Stretch="UniformToFill" ImageOpened="ArtworkOpened" ImageFailed="ArtworkFailed" /></Grid></Border><StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="5"><TextBlock x:Name="GameSource" Text="GAME LIBRARY" FontSize="11" CharacterSpacing="120" Style="{StaticResource Muted}" /><TextBlock x:Name="GameTitle" Text="Choose a game" FontSize="23" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{Binding Text,ElementName=GameTitle}" /><TextBlock x:Name="GameStatus" Text="Not set up" Style="{StaticResource Muted}" /></StackPanel></Grid></Border>
+              <Border x:Name="TrendCard" Style="{StaticResource Card}" Visibility="Collapsed">
+                <StackPanel Spacing="8">
+                  <Grid>
+                    <TextBlock Text="Кеш шейдерів" FontSize="18" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="TrendSize" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                  </Grid>
+                  <TextBlock x:Name="TrendDriver" Style="{StaticResource Muted}" TextWrapping="Wrap"/>
+                  <StackPanel x:Name="TrendBody" Spacing="8">
+                    <ProgressBar x:Name="TrendBar" Maximum="100" AutomationProperties.Name="Заповнення кешу"/>
+                    <TextBlock x:Name="TrendWarning" Text="Кеш заповнено на 90% або більше." Foreground="{ThemeResource SystemFillColorCautionBrush}" AutomationProperties.LiveSetting="Polite" Visibility="Collapsed"/>
+                    <TextBlock x:Name="TrendStats" TextWrapping="Wrap"/>
+                    <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" Padding="12" CornerRadius="8">
+                      <StackPanel Spacing="6">
+                        <Canvas x:Name="TrendPlot" Height="62" SizeChanged="ResizeTrend">
+                          <Polyline x:Name="TrendLine" StrokeThickness="2" Stroke="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                        </Canvas>
+                        <TextBlock x:Name="TrendRange" FontSize="12" Style="{StaticResource Muted}"/>
+                      </StackPanel>
+                    </Border>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
               <Border x:Name="GraphicsGateCard" Style="{StaticResource Card}" Visibility="Collapsed"><StackPanel Spacing="8"><TextBlock Text="Finish Graphics setup first" FontSize="20" FontWeight="SemiBold" /><TextBlock Text="Arc Cache needs the graphics check and Windows setting before it can set up a game." TextWrapping="Wrap" Style="{StaticResource Muted}" /><Button Content="Open Graphics" Click="OpenGraphics" Style="{StaticResource AccentButtonStyle}" HorizontalAlignment="Left" /></StackPanel></Border>
               <InfoBar x:Name="AntiCheatOverrideBar" Severity="Error" IsClosable="False" IsOpen="False" Title="Anti-cheat risk accepted"><InfoBar.ActionButton><HyperlinkButton Content="Turn this off" Click="RevokeAntiCheatRisk" /></InfoBar.ActionButton></InfoBar><Border x:Name="LibraryMessageCard" Style="{StaticResource Card}" Visibility="Collapsed"><StackPanel Spacing="8"><TextBlock x:Name="LibraryMessageTitle" FontSize="20" FontWeight="SemiBold" /><TextBlock x:Name="LibraryMessageText" TextWrapping="Wrap" Style="{StaticResource Muted}" /><Expander x:Name="SetupAttentionDetails" Header="Details" Visibility="Collapsed"><TextBlock x:Name="SetupAttentionRawDetails" TextWrapping="Wrap" IsTextSelectionEnabled="True" /></Expander><Button x:Name="LibraryMessageButton" Content="Choose a game" Click="LibraryMessageAction" Style="{StaticResource AccentButtonStyle}" HorizontalAlignment="Left" /><HyperlinkButton x:Name="BlockerCheckAgainLink" Content="Check again" Click="RecheckBlockedGame" HorizontalAlignment="Left" Visibility="Collapsed" Padding="0" /><Button x:Name="AntiCheatOverrideButton" Content="Use Arc Cache with this game anyway…" Click="AcceptAntiCheatRisk" HorizontalAlignment="Left" Visibility="Collapsed" Background="#FF5A1A22" BorderBrush="#FFB84452" Foreground="White" /></StackPanel></Border>
               <Border x:Name="GameFlowCard" Style="{StaticResource Card}" Padding="16"><StackPanel Spacing="12">

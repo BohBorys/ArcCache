@@ -17,7 +17,7 @@ public static class DriverLimitChoices
         IReadOnlyDictionary<int, DriverLimitCapability> capabilities,
         bool gameUsesLimitedTestCopy)
     {
-        foreach (int mib in new[] { 512, 1024, 2048, 4096, 8192, 16384 })
+        foreach (int mib in new[] { 512, 1024, 2048, 3072, 4096, 8192, 16384 })
             if (IsAvailable(mib, capabilities, gameUsesLimitedTestCopy)) return mib;
         return 512;
     }

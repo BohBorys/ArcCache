@@ -1,4 +1,4 @@
-﻿using System;using System.IO;using System.Linq;using System.Collections.Generic;using System.Diagnostics;using Microsoft.Win32;using System.Runtime.InteropServices;using System.Text;
+using System;using System.IO;using System.Linq;using System.Collections.Generic;using System.Diagnostics;using Microsoft.Win32;using System.Runtime.InteropServices;using System.Text;
 namespace ArcCap {
 public class AdapterPackage {public string Id,Adapter,Version,Folder,UserModeDriverName;public string[] RegistryUserModeDriverNames;}
 public class DriverFileReview {public string Name,Version,Hash,Signature,State,Error;public long Size;public int CandidateCount;public int[] CandidateOffsets;public bool PatchEnabled,StructurallyPatchable,ExperimentalTestEnabled;public string Assessment;}
@@ -138,7 +138,7 @@ public static class DriverCatalog {
    "No verified patch for this exact driver file."};}).ToArray();
  }
  public static DriverLimitReview[] LimitCapabilities(IDictionary<int,bool> buildable,ISet<int> passed,string largeReason=null){
-  int[] limits={512,1024,2048,4096,8192,16384};return limits.Select(mib=>{
+  int[] limits=buildable!=null && buildable.ContainsKey(3072) && buildable[3072]?new[]{512,1024,2048,3072,4096,8192,16384}:new[]{512,1024,2048,4096,8192,16384};return limits.Select(mib=>{
    bool can=mib==512||buildable!=null&&buildable.ContainsKey(mib)&&buildable[mib],tested=passed!=null&&passed.Contains(mib);
    string evidence=tested?mib>=2048?"Passed its own test on this exact driver. Driver copy loaded; cache capacity not measured.":mib==512?"Unchanged driver copy passed on this exact driver.":"Passed its own test on this exact driver.":
     can?"Needs its own test on this exact driver.":mib>=8192&&!String.IsNullOrEmpty(largeReason)?largeReason:mib==512?"Unchanged control has not passed on this driver.":"This driver file's cache code wasn't recognised.";

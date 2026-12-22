@@ -95,6 +95,7 @@ public partial class MainWindow : Window {
     public MainWindow() {
         InitializeComponent();ExtendsContentIntoTitleBar=true;SetTitleBar(TitleArea);
         safety.Progress=(percent,message)=>DispatcherQueue.TryEnqueue(()=>TrialUpdate(percent,message));
+        trendTimer.Tick+=(_,_)=>RefreshTrend();
         graphicsStatsTimer.Tick+=async (_,_)=>{if(!busy)await GraphicsStats();};
         footerStatusTimer.Tick+=(_,_)=>{if(!busy)FooterStatus.Text=string.Empty;footerStatusTimer.Stop();};
 #if DEBUG
@@ -109,7 +110,7 @@ public partial class MainWindow : Window {
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1320,940));
         Nav.SelectedItem=HomeNav;
 #endif
-        AppWindow.Closing+=(_,e)=>{if(busy)e.Cancel=true;else if(scsRunning&&!closeAfterScs){e.Cancel=true;DispatcherQueue.TryEnqueue(async()=>await CloseDuringScs());}else{closing=true;graphicsStatsTimer.Stop();discoveryTimer.Stop();driverWatchTimer.Stop();footerStatusTimer.Stop();overlayWatchTimer.Stop();StopCacheMonitor();}};
+        AppWindow.Closing+=(_,e)=>{if(busy)e.Cancel=true;else if(scsRunning&&!closeAfterScs){e.Cancel=true;DispatcherQueue.TryEnqueue(async()=>await CloseDuringScs());}else{closing=true;trendTimer.Stop();graphicsStatsTimer.Stop();discoveryTimer.Stop();driverWatchTimer.Stop();footerStatusTimer.Stop();overlayWatchTimer.Stop();StopCacheMonitor();}};
 #if DEBUG
         if(stateArg is not null){Root.Loaded+=(_,_)=>{if(developerMyGamesPreview){string key=stateArg["--preview-state=".Length..];var row=MyGamesPageStates.StateTable.First(r=>r.Key==key);LoadMyGamesPreview(row.Input,row.Key);}else if(developerSizePreview)LoadSizePickerPreview(developerSizePreviewKey!);else LoadDeveloperStatePreview(statePreviewInput!,stateArg["--preview-state=".Length..]);};return;}
 #endif
@@ -592,6 +593,7 @@ public partial class MainWindow : Window {
     void RenderMyGames(){
         RenderMonitorButton();
         if(GameStep1==null||LibraryPanel.Visibility!=Visibility.Visible)return;
+        RefreshTrend();
         MyGamesPageInputs input;
         if(developerMyGamesPreview&&myGamesPreviewInput is not null) input=myGamesPreviewInput;
         else {
@@ -701,7 +703,7 @@ public partial class MainWindow : Window {
         ImportButton.IsEnabled=!busy&&selected is not null&&!developerMyGamesPreview;
         ObserveButton.IsEnabled=!busy&&selected?.SupportedExecutable is not null&&!developerMyGamesPreview;
         MonitorButton.IsEnabled=!busy&&selected?.Supported==true&&!developerMyGamesPreview;
-        RuntimeStatus.Text=gameLoadResult switch{MyGamesLoadResult.DriverCopyLoaded=>"Driver copy loaded. The process path and on-disk file were observed; in-memory bytes and cache growth are not measured.",MyGamesLoadResult.NormalDriverLoaded=>"Normal Intel driver loaded. Close the game, then launch again through its store.",MyGamesLoadResult.Checking=>"Checking the loaded driver…",MyGamesLoadResult.Failed=>"The check could not confirm the loaded driver.",_=>"No loaded-driver check has been run for this launch."};
+        RuntimeStatus.Text=gameLoadResult switch{MyGamesLoadResult.DriverCopyLoaded=>"Driver copy loaded. The process path and on-disk file were observed; in-memory bytes are not measured.",MyGamesLoadResult.NormalDriverLoaded=>"Normal Intel driver loaded. Close the game, then launch again through its store.",MyGamesLoadResult.Checking=>"Checking the loaded driver…",MyGamesLoadResult.Failed=>"The check could not confirm the loaded driver.",_=>"No loaded-driver check has been run for this launch."};
         if(!string.IsNullOrWhiteSpace(input.AvailableSizes))LimitAvailability.Text="Cache sizes available: "+input.AvailableSizes;
         GameDetails.Text=selected is null?"Select a game to see its folders and saved setup record.":$"Store: {selected.Source} · ID: {selected.ExternalId??selected.AppId.ToString()}\nInstall folder: {selected.InstallDirectory}\nRecovery record: {store.Receipt(selected)}";
         if(developerMyGamesPreview){
@@ -893,7 +895,7 @@ public partial class MainWindow : Window {
     sealed record TrialFileChoice(string Name,string File){public string DisplayName=>Name switch{"igd12um64xeh.dll"=>"Intel Arc A-series · Xe1","igd12um64xe2.dll"=>"Intel Xe2 graphics · cards and built-in","igd12um64xe3.dll"=>"Intel Xe3 graphics",_=>Name};}
     bool fillingTrial,trialEligible,graphicsStatsBusy;
     long? graphicsCacheBaseline;
-    readonly DispatcherTimer graphicsStatsTimer=new(){Interval=TimeSpan.FromSeconds(30)};
+    readonly DispatcherTimer graphicsStatsTimer=new(){Interval=TimeSpan.FromSeconds(3)};
     static string DefaultTrialDriver(string? adapter)=>System.Text.RegularExpressions.Regex.IsMatch(adapter??"",@"\bA\d{2,3}(?:M)?\b",System.Text.RegularExpressions.RegexOptions.IgnoreCase)?"igd12um64xeh.dll":"igd12um64xe2.dll";
     void FillTrial(JsonElement data){
         string? previous=(TrialFile.SelectedItem as TrialFileChoice)?.File;fillingTrial=true;
@@ -1013,8 +1015,8 @@ public partial class MainWindow : Window {
         else TrialStage.Text=TrialProgress.Value>=100?"Done":string.Empty;
         RenderTrialLog();
         GraphicsFinishCard.Visibility=state.ShowFinish?Visibility.Visible:Visibility.Collapsed;GraphicsFinishTitle.Text=state.FinishText;GraphicsFinishSizes.Text="Cache sizes available: "+state.CacheSizes;ChooseGameButton.Content=state.AccentButton;ChooseGameButton.IsEnabled=!busy;
-    }    async Task GraphicsStats(){if(graphicsStatsBusy||closing)return;graphicsStatsBusy=true;try{var reply=await safety.RunAsync(new("GraphicsStats",ReadOnly:true));if(!reply.Ok)throw new IOException(reply.Message);var d=reply.Data;ulong total=d.GetProperty("RamTotal").GetUInt64(),available=d.GetProperty("RamAvailable").GetUInt64();long disk=d.GetProperty("DiskBytes").GetInt64();graphicsCacheBaseline??=disk;GraphicsRam.Text=$"{(total-available)/1073741824.0:0.0} / {total/1073741824.0:0.0} GB";GraphicsCache.Text=$"{ScsPresentation.Size(disk)} · {d.GetProperty("Files").GetInt32()} files";long grew=disk-graphicsCacheBaseline.Value;int unreadable=d.GetProperty("Unreadable").GetInt32();
-            GraphicsStatsStatus.Text=string.Join(" · ",new[]{"Shared by all games",grew!=0?$"{(grew>0?"+":"−")}{ScsPresentation.Size(Math.Abs(grew))} since Arc Cache opened":null,unreadable>0?$"{unreadable} files unreadable":null,$"checked {DateTime.Now:t}"}.OfType<string>());}catch(Exception e){GraphicsStatsStatus.Text="Statistics unavailable: "+PlainLanguage.Error(e.Message);}finally{graphicsStatsBusy=false;}}
+    }    async Task GraphicsStats(){if(graphicsStatsBusy||closing)return;graphicsStatsBusy=true;try{var reply=await safety.RunAsync(new("GraphicsStats",ReadOnly:true));if(!reply.Ok)throw new IOException(reply.Message);var d=reply.Data;ulong total=d.GetProperty("RamTotal").GetUInt64(),available=d.GetProperty("RamAvailable").GetUInt64();long disk=d.GetProperty("DiskBytes").GetInt64();graphicsCacheBaseline??=disk;GraphicsRam.Text=$"{(total-available)/1073741824.0:0.0} / {total/1073741824.0:0.0} GB";GraphicsCache.Text=$"{ScsPresentation.Size(disk)} · {d.GetProperty("Files").GetInt32()} файлів";long grew=disk-graphicsCacheBaseline.Value;int unreadable=d.GetProperty("Unreadable").GetInt32();
+            GraphicsStatsStatus.Text=string.Join(" · ",new[]{"Усі ігри",grew!=0?$"{(grew>0?"+":"−")}{ScsPresentation.Size(Math.Abs(grew))} від першого виміру":null,unreadable>0?$"{unreadable} файлів недоступно":null,$"оновлено о {DateTime.Now:T}"}.OfType<string>());}catch(Exception e){GraphicsStatsStatus.Text="Дані недоступні. "+PlainLanguage.Error(e.Message);}finally{graphicsStatsBusy=false;}}
     async void RefreshGraphicsStats(object sender,RoutedEventArgs e)=>await GraphicsStats();
     async void TryDriverPatch(object sender,RoutedEventArgs e){
         if(PreviewOnlyFeedback())return;
@@ -1062,6 +1064,7 @@ public partial class MainWindow : Window {
         if(tag=="Home"){if(!preview){graphicsStatsTimer.Start();_=GraphicsStats();}}else graphicsStatsTimer.Stop();
         if(tag=="Driver"&&!preview)_=CheckTrialSupport();
         if(tag=="Settings"){RenderWindowsSetting();if(!preview){_=MeasureDriverTests();if(!busy)_=RefreshWindowsSetting();}}
+        if(tag=="Library"&&!preview)trendTimer.Start();else trendTimer.Stop();
         if(tag=="Library"){RenderMyGames();if(selected is not null&&(selectedReceipt is not null&&selected.Supported||!selected.Supported))discoveryTimer.Start();}
     }
     string DriverTestsFolder=>Path.Combine(store.Root,"driver-trials");

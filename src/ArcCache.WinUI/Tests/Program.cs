@@ -2,6 +2,20 @@
 using System.Text.Json;
 
 int passed=0;
+Test("Cache trend: rate, threshold, reset and rolling window",()=>{
+ var trend=new CacheTrend();
+ const long unit=1048576;
+ var start=trend.Sample("game",100,89*unit,0);
+ Check(!start.High&&start.Rate==null,"First reading");
+ var next=trend.Sample("game",100,90*unit,3);
+ Check(next.High&&next.Rate==20&&next.Growth==unit,"90% threshold");
+ Check(trend.Sample("game",100,87*unit,63).Rate==-3,"Rolling minute");
+ Check(trend.Sample("game",100,86*unit,970).Samples.Count==1,"15-minute history");
+ Check(trend.Sample("game",200,86*unit,973).Growth==0,"Limit changed");
+ Check(trend.Sample("second",200,9*unit,976).Growth==0,"Game changed");
+ trend.Reset();
+ Check(trend.Sample("second",200,10*unit,979).Rate==null,"Missing file");
+});
 void Check(bool yes,string message){if(!yes)throw new Exception(message);}
 void Test(string name,Action body){body();passed++;Console.WriteLine("PASS "+name);}
 void Reject(Action body){try{body();}catch(InvalidDataException){return;}throw new Exception("Expected rejection.");}
